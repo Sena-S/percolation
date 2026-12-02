@@ -35,7 +35,12 @@
   </section>
 
   <section class="panel options">
-    <div class="row">
+    <div class="presets">
+      <button type="button" class="preset" data-a="15" data-b="22">本州横断<small>新潟県 ↔ 静岡県<br>p<sub>c</sub> ≈ 0.50</small></button>
+      <button type="button" class="preset" data-a="2" data-b="35">本州縦断<small>青森県 ↔ 山口県<br>p<sub>c</sub> ≈ 0.72</small></button>
+    </div>
+    <p class="note preset-note">横断は日本海側の岸から太平洋側の岸までつなぐので、無限に大きな系と同じく p<sub>c</sub> ≈ 1/2 になります。縦断は細長い本州を端から端まで通り抜ける必要があるので、本州の大きさが有限なせいで p<sub>c</sub> が約 0.72 まで上がります。</p>
+    <div class="row prefs">
       <label>つなぐ県
         <select id="prefA"></select>
       </label>

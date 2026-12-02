@@ -15,7 +15,7 @@ const SVGNS = "http://www.w3.org/2000/svg";
 let D, N, adj, pref, comp, paths = [], cls = [];
 let order, pos, firstN;
 let parent, size, flag;
-const st = { p: 0.3, model: "indep", param: 10, A: 2, B: 35 };
+const st = { p: 0.3, model: "indep", param: 10, A: 15, B: 22 };   // 初期設定は本州横断（新潟↔静岡）
 
 // ------------------------------------------------------------ 乱数
 let seed = (Date.now() ^ (Math.random() * 2 ** 32)) >>> 0;
@@ -290,7 +290,19 @@ function buildControls() {
   $("prefA").value = st.A; $("prefB").value = st.B;
   $("p").value = st.p;
   $("p").addEventListener("input", (e) => { st.p = +e.target.value; render(); });
-  const onPref = () => { st.A = +$("prefA").value; st.B = +$("prefB").value; firstN = firstCrossing(order); updateMark(); render(); };
+  const onPref = () => {
+    st.A = +$("prefA").value; st.B = +$("prefB").value;
+    firstN = firstCrossing(order); updateMark(); render(); markPreset();
+  };
+  // 横断・縦断のプリセット（どちら向きに選んでも点灯）
+  const markPreset = () => document.querySelectorAll(".preset").forEach((b) => {
+    const a = +b.dataset.a, c = +b.dataset.b;
+    b.classList.toggle("on", (st.A === a && st.B === c) || (st.A === c && st.B === a));
+  });
+  document.querySelectorAll(".preset").forEach((b) => b.addEventListener("click", () => {
+    $("prefA").value = b.dataset.a; $("prefB").value = b.dataset.b; onPref();
+  }));
+  markPreset();
   $("prefA").addEventListener("change", onPref);
   $("prefB").addEventListener("change", onPref);
   $("model").addEventListener("change", (e) => {

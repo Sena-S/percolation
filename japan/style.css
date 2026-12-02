@@ -65,6 +65,7 @@ input[type=range] { width: 100%; accent-color: var(--big); }
 .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0; }
 .row label { display: flex; flex-direction: column; font-size: .8rem; color: var(--muted); gap: 2px; }
 .arrow { padding-top: 14px; }
+.row.prefs { align-items: flex-end; } .row.prefs .arrow { padding: 0 0 8px; }
 select, button {
   font: inherit; color: var(--ink); background: var(--bg); border: 1px solid var(--line);
   border-radius: 8px; padding: 6px 10px;
@@ -73,6 +74,12 @@ button { cursor: pointer; }
 button:hover { border-color: var(--big); }
 button:disabled { opacity: .5; cursor: progress; }
 .buttons button { flex: 1 1 auto; }
+.presets { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.preset { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 8px 10px; font-weight: 700; text-align: left; }
+.preset small { font-weight: 400; font-size: .75rem; color: var(--muted); }
+.preset.on { background: var(--big); border-color: var(--big); color: #fff; }
+.preset.on small { color: rgba(255,255,255,.85); }
+.preset-note { margin: 6px 0 4px; }
 .view { font-size: .85rem; color: var(--muted); }
 .vbtn.on { background: var(--big); color: #fff; border-color: var(--big); }
 #param-wrap { min-width: 150px; }
