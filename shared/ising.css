@@ -1,0 +1,15 @@
+/* イジング・ベーテ格子などの統計力学ページで共通（renormalization/style.css の上に重ねる） */
+:root { --up: #3b3561; --down: #e8e2d6; }
+@media (prefers-color-scheme: dark) { :root { --up: #cfc8f5; --down: #2a2e34; } }
+.tree-panel { order: 2; } .curves-panel { order: 3; }
+.plots { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+@media (max-width: 899px) { .plots { grid-template-columns: 1fr; } }
+.plots canvas, canvas.pixel { width: 100%; height: auto; display: block; background: var(--bg); border-radius: 8px; }
+canvas.pixel { image-rendering: pixelated; }
+.plots figure { margin: 0; } .plots figcaption { font-size: .78rem; color: var(--muted); margin-top: 4px; }
+.depth-row { display: flex; align-items: center; gap: 8px; font-size: .85rem; color: var(--muted); }
+.depth-row input { flex: 1; }
+.sw.up { background: var(--up); } .sw.down { background: var(--down); border: 1px solid var(--line); }
+.mark.tc { background: var(--span); width: 3px; }
+.tree-panel canvas { width: 100%; height: auto; display: block; background: var(--bg); border-radius: 8px; touch-action: manipulation; }
+#Tval { font: 700 2rem/1 ui-monospace, "SF Mono", Menlo, monospace; font-variant-numeric: tabular-nums; }
