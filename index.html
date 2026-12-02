@@ -4,49 +4,98 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>percolation</title>
+<meta name="description" content="パーコレーション（浸透）を、日本・ドイツ・アメリカの地図と、統計力学の格子モデルで触って確かめるシミュレーション集。">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22%3E%3Crect width=%2216%22 height=%2216%22 rx=%223%22 fill=%22%23e0482c%22/%3E%3C/svg%3E">
 <style>
-  :root { --bg:#f6f3ee; --ink:#1f2328; --muted:#6b6f76; --line:#d9d3c8; --panel:#fffdf9; --accent:#e0482c; }
-  @media (prefers-color-scheme: dark) { :root { --bg:#15171a; --ink:#e9e6e1; --muted:#9a9ea6; --line:#2c3036; --panel:#1c1f23; --accent:#ff6a4a; } }
-  body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.7 "Hiragino Sans","Noto Sans JP",system-ui,sans-serif; }
-  main { max-width:760px; margin:0 auto; padding:32px 16px 48px; }
-  h1 { font-size:1.8rem; margin:0 0 4px; }
-  .lead { color:var(--muted); margin:0 0 24px; }
-  a.card { display:block; background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:16px; margin:0 0 12px; color:inherit; text-decoration:none; }
-  a.card:hover { border-color:var(--accent); }
-  .card h2 { font-size:1.1rem; margin:0 0 4px; } .card p { margin:0; color:var(--muted); font-size:.9rem; }
-  .tag { display:inline-block; font-size:.72rem; border:1px solid var(--line); border-radius:999px; padding:0 8px; margin-right:4px; color:var(--muted); }
+  :root { --bg:#f6f3ee; --ink:#1f2328; --muted:#6b6f76; --line:#d9d3c8; --panel:#fffdf9; --accent:#e0482c; --blue:#3f7ea6; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#15171a; --ink:#e9e6e1; --muted:#9a9ea6; --line:#2c3036; --panel:#1c1f23; --accent:#ff6a4a; --blue:#7fb6d9; } }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.75 "Hiragino Sans","Noto Sans JP",system-ui,sans-serif; }
+  main { max-width:860px; margin:0 auto; padding:40px 18px 56px; }
+  h1 { font-size:2rem; margin:0 0 2px; letter-spacing:.01em; }
+  .sub { color:var(--muted); margin:0 0 20px; }
+  .intro p { margin:0 0 12px; }
+  .intro { border-left:3px solid var(--accent); padding-left:14px; margin-bottom:36px; }
+  section.group { margin:0 0 36px; }
+  .group-head { display:flex; align-items:baseline; gap:10px; margin:0 0 4px; }
+  .group-head h2 { font-size:1.25rem; margin:0; }
+  .group-head .count { color:var(--muted); font-size:.85rem; }
+  .group-lead { color:var(--muted); margin:0 0 14px; font-size:.92rem; }
+  .cards { display:grid; gap:12px; grid-template-columns:repeat(auto-fill, minmax(240px, 1fr)); }
+  a.card { display:flex; flex-direction:column; background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:16px; color:inherit; text-decoration:none; transition:border-color .15s, transform .15s; }
+  a.card:hover { border-color:var(--accent); transform:translateY(-1px); }
+  .card h3 { font-size:1.08rem; margin:0 0 2px; }
+  .card .meta { font-size:.78rem; color:var(--muted); margin:0 0 8px; }
+  .card p { margin:0; font-size:.9rem; color:var(--muted); }
+  .card .nums { margin-top:auto; padding-top:12px; display:flex; gap:6px; flex-wrap:wrap; }
+  .num { font-size:.78rem; border:1px solid var(--line); border-radius:999px; padding:1px 9px; font-variant-numeric:tabular-nums; }
+  .num b { color:var(--accent); }
+  .wide-card { grid-column:1 / -1; }
+  .compare { width:100%; border-collapse:collapse; font-size:.88rem; margin:14px 0 0; font-variant-numeric:tabular-nums; }
+  .compare th, .compare td { padding:5px 8px; border-bottom:1px solid var(--line); text-align:left; }
+  .compare th { color:var(--muted); font-weight:600; font-size:.8rem; }
+  footer { border-top:1px solid var(--line); padding-top:16px; font-size:.85rem; color:var(--muted); }
+  footer a { color:var(--blue); }
 </style>
 </head>
 <body>
 <main>
   <h1>percolation</h1>
-  <p class="lead">パーコレーションのシミュレーションと解析のあつまり。</p>
-  <a class="card" href="japan/">
-    <h2>市区町村パーコレーション</h2>
-    <p>日本の市区町村を確率 p で塗り、2つの県が陸続きで繋がる瞬間を見る。独立・旅行者・天気（雨雲）の3つの塗り方と、p_c の推定つき。</p>
-    <p><span class="tag">シミュレーション</span><span class="tag">日本</span></p>
-  </a>
-  <a class="card" href="germany/">
-    <h2>ドイツの市町村パーコレーション</h2>
-    <p>約1.1万の市町村で同じことをする。ほぼ正方形の国なので、南北も東西も p ≈ 1/2 で繋がる。郡（Kreis）や州への粗視化つき。</p>
-    <p><span class="tag">シミュレーション</span><span class="tag">ドイツ</span></p>
-  </a>
-  <a class="card" href="usa/">
-    <h2>アメリカの郡パーコレーション</h2>
-    <p>3,142の郡で同じことをする。横長の国なので、西海岸↔東海岸は少し難しく、北↔南は少し易しい。州への粗視化つき。</p>
-    <p><span class="tag">シミュレーション</span><span class="tag">アメリカ</span></p>
-  </a>
-  <a class="card" href="renormalization/">
-    <h2>くりこみで見るパーコレーション</h2>
-    <p>格子を b×b のブロックごとにまとめる操作を繰り返し、粗くするほど空になるか埋まるかを見る。くりこみの流れ p → R(p) と固定点、臨界指数 ν、ルールやブロックの大きさによる近似の違い。</p>
-    <p><span class="tag">シミュレーション</span><span class="tag">正方格子・三角格子</span></p>
-  </a>
-  <a class="card" href="https://github.com/Sena-S/percolation/tree/main/analysis">
-    <h2>行政区域グラフの解析（Julia）</h2>
-    <p>日本・ドイツ・米国の行政区域の隣接グラフでの p_c、相関のあるパーコレーション、都道府県へのくりこみ、臨界指数、Cardy の公式との比較、訪問割合と面積割合。</p>
-    <p><span class="tag">解析コード</span><span class="tag">日本・ドイツ・米国</span></p>
-  </a>
+  <p class="sub">パーコレーション（浸透）を、地図と格子で触って確かめる</p>
+
+  <div class="intro">
+    <p>パーコレーションは、「ランダムに塗ったマス目が、端から端まで繋がるか」を考える統計力学のモデルです。各マスを確率 <i>p</i> で塗っていくと、ある値 <i>p</i><sub>c</sub>（臨界確率）を境に、繋がりは急に「ない」から「ある」へ変わります。森林火災の燃え広がりや、感染症の広がり、物質の中を電気や水が通り抜けるかどうかなど、さまざまな現象のもとになっている考え方です。</p>
+    <p>このサイトでは、それを2つの方向から試せます。1つは、日本・ドイツ・アメリカの<b>実際の地図</b>の市区町村や郡をマスに見立てたもの。行政区域の地図はほぼ三角形分割になっているので、国の形がどうであっても、十分大きな系では <i>p</i><sub>c</sub> = 1/2 になると考えられます。もう1つは、統計力学の教科書に出てくる<b>格子モデル</b>で、くりこみ（粗視化）によって臨界点がどう決まるかを目で見られます。</p>
+  </div>
+
+  <section class="group">
+    <div class="group-head"><h2>地図のパーコレーション</h2><span class="count">3か国</span></div>
+    <p class="group-lead">市区町村や郡を確率 <i>p</i> で塗り、塗られた区域だけで2つの場所が陸続きで繋がるかを見ます。3か国とも同じ操作で、国の形による違いを比べられます。</p>
+    <div class="cards">
+      <a class="card" href="japan/">
+        <h3>日本</h3>
+        <p class="meta">市区町村 1,747</p>
+        <p>細長い本州では、横断は簡単で縦断は難しい。旅行者や天気のモデル、都道府県への粗視化つき。</p>
+        <div class="nums"><span class="num">横断 <b>0.28</b></span><span class="num">縦断 <b>0.72</b></span></div>
+      </a>
+      <a class="card" href="germany/">
+        <h3>ドイツ</h3>
+        <p class="meta">市町村 10,997</p>
+        <p>ほぼ正方形の国なので、南北も東西も 1/2 の近くで繋がる。郡（Kreis）や州への粗視化つき。</p>
+        <div class="nums"><span class="num">南北 <b>0.51</b></span><span class="num">東西 <b>0.48</b></span></div>
+      </a>
+      <a class="card" href="usa/">
+        <h3>アメリカ</h3>
+        <p class="meta">郡 3,142</p>
+        <p>横長の国なので、西海岸↔東海岸は少し難しく、北↔南は少し易しい。州への粗視化つき。</p>
+        <div class="nums"><span class="num">東西 <b>0.54</b></span><span class="num">南北 <b>0.47</b></span></div>
+      </a>
+    </div>
+    <table class="compare">
+      <tr><th>国</th><th>形</th><th>2方向の p<sub>c</sub>（独立）</th><th>和</th></tr>
+      <tr><td>日本（本州）</td><td>細長い</td><td>0.28 / 0.72</td><td>1.00</td></tr>
+      <tr><td>アメリカ</td><td>横長</td><td>0.47 / 0.54</td><td>1.01</td></tr>
+      <tr><td>ドイツ</td><td>ほぼ正方形</td><td>0.48 / 0.51</td><td>1.00</td></tr>
+    </table>
+    <p class="group-lead" style="margin-top:8px">形が正方形に近いほど、2方向の値が 1/2 に寄ります。どの国でも、2つの値は 1/2 を挟んで対称です。</p>
+  </section>
+
+  <section class="group">
+    <div class="group-head"><h2>格子モデル</h2><span class="count">統計力学</span></div>
+    <p class="group-lead">正方格子や三角格子など、教科書に出てくる規則正しい格子でのパーコレーションです。</p>
+    <div class="cards">
+      <a class="card wide-card" href="renormalization/">
+        <h3>くりこみで見るパーコレーション</h3>
+        <p class="meta">正方格子・三角格子</p>
+        <p>格子を b×b のブロックにまとめる操作を繰り返し、粗くするほど空になるか埋まるかを見ます。くりこみの流れ p → R(p) と固定点、臨界指数 ν、まとめ方のルールやブロックの大きさによる近似の違いを比べられます。</p>
+        <div class="nums"><span class="num">三角格子 p<sub>c</sub> = <b>1/2</b></span><span class="num">正方格子 p<sub>c</sub> = <b>0.5927</b></span><span class="num">ν = <b>4/3</b></span></div>
+      </a>
+    </div>
+  </section>
+
+  <footer>
+    解析コード（Julia）と計算結果は <a href="https://github.com/Sena-S/percolation">GitHub</a> の <a href="https://github.com/Sena-S/percolation/tree/main/analysis">analysis/</a> にあります。地図データ：国土数値情報（国土交通省）、BKG VG250（ドイツ）、U.S. Census Bureau（米国）。
+  </footer>
 </main>
 </body>
 </html>
