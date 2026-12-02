@@ -68,7 +68,7 @@
         <select id="model">
           <option value="indep">独立</option>
           <option value="traveler">旅行者</option>
-          <option value="field">なめらかな場</option>
+          <option value="field">天気（雨雲）</option>
         </select>
       </label>
       <label id="param-wrap" class="span2" hidden><span><span id="param-label">旅の長さ ℓ</span> = <output id="param-val">10</output></span>
@@ -124,9 +124,17 @@
       <summary>塗り方</summary>
       <dl class="defs">
         <dt>独立</dt><dd>各区域が互いに独立に確率 <i>p</i> で塗られる普通のパーコレーション。</dd>
-        <dt>旅行者</dt><dd>ランダムな区域から隣へ ℓ 歩移動する旅を繰り返し、初めて訪れた順に、先頭から割合 <i>p</i> を塗ります。道筋に沿って繋がるので、小さな <i>p</i> で繋がります。</dd>
-        <dt>なめらかな場</dt><dd>乱数を隣どうしで t 回平均してから大きい順に塗ります。塊はできますが、塗る・塗らないの対称性は保たれます。</dd>
+        <dt>旅行者</dt><dd>ランダムな区域から隣へ ℓ 歩移動する旅を繰り返し、初めて訪れた順に、先頭から割合 <i>p</i> を塗ります。塗られた区域は旅の道筋に沿って繋がりますが、塗られていない区域にはそういう繋がりがない（非対称）ので、横断・縦断ともに小さな <i>p</i> で繋がります。</dd>
+        <dt>天気（雨雲）</dt><dd>雨の強さは場所によってなめらかに変わります（乱数を隣どうしで t 回平均した場。t が大きいほど雨雲が大きい）。雨の強い区域から順に割合 <i>p</i> を「雨」とし、雨の中だけを通って繋がるかを見ます。雨と晴れを入れ替えても同じ確率分布（対称）なので、無限に大きな系では p<sub>c</sub> = 1/2 のままです。</dd>
       </dl>
+      <p>違いは横断と縦断の p<sub>c</sub> の和に出ます（本州、市区町村）。対称なら和は 1 のままで、非対称だと 1 からずれます。</p>
+      <table class="mini">
+        <tr><th></th><th>横断</th><th>縦断</th><th>和</th></tr>
+        <tr><td>独立</td><td>0.29</td><td>0.72</td><td>1.00</td></tr>
+        <tr><td>天気 t=10</td><td>0.15</td><td>0.85</td><td>1.01</td></tr>
+        <tr><td>旅行者 ℓ=10</td><td>0.11</td><td>0.63</td><td>0.75</td></tr>
+      </table>
+      <p>天気で横断と縦断の値が 1/2 から大きく離れるのは、雨雲の大きさの分だけ本州が実質的に小さくなる（有限サイズ効果が強まる）ためです。</p>
     </details>
     <details>
       <summary>単位と粗視化</summary>

@@ -135,3 +135,6 @@ button.full { width: 100%; padding: 9px; }
 .about summary { cursor: pointer; font-weight: 600; }
 .about details p, .about .defs { margin: 6px 0 0; font-size: .9rem; }
 .defs dt { font-weight: 600; margin-top: 4px; } .defs dd { margin: 0 0 0 1em; }
+.mini { border-collapse: collapse; font-size: .85rem; margin: 6px 0; font-variant-numeric: tabular-nums; }
+.mini th, .mini td { padding: 2px 10px; border-bottom: 1px solid var(--line); text-align: right; }
+.mini td:first-child, .mini th:first-child { text-align: left; }

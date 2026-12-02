@@ -2,7 +2,7 @@
 //
 // 「単位」（市区町村 or 都道府県）ごとに、塗られる p の値 t[u] を決め、t[u] < p の単位を塗る。
 //   市区町村・独立        : t = [0,1) の一様乱数（各区域が独立に確率 p で塗られる）
-//   市区町村・旅行者/場   : 塗る順番を決め、k 番目に t = (k+1/2)/N（先頭から割合 p を塗る）
+//   市区町村・旅行者/天気 : 塗る順番を決め、k 番目に t = (k+1/2)/N（先頭から割合 p を塗る）
 //   都道府県・直接        : 47都道府県そのものに上と同じ規則で t を与える
 //   都道府県・粗視化      : 市区町村の t から、県内の塗られた面積が過半を超える p を県の t とする
 // 塗られた単位だけで、選んだ2つの場所（県 or 本州の岸）が陸続きで繋がるかを union-find で判定する。
@@ -112,7 +112,7 @@ function genValues(g, model, param, v) {
         if (s < param - 1 && adj[u].length) u = adj[u][randInt(adj[u].length)];
       }
     }
-  } else {                                    // なめらかな場: 隣と t 回平均して大きい順
+  } else {                                    // 天気（雨雲）: 雨の強さ = 乱数を隣と t 回平均した場。強い順に「雨」
     let phi = new Float64Array(n), psi = new Float64Array(n);
     for (let i = 0; i < n; i++) phi[i] = gauss();
     for (let s = 0; s < param; s++) {
@@ -279,7 +279,7 @@ function estimate() {
 function showEstimate(ps, pa) {
   $("est-panel").hidden = false;
   const nameA = endName(st.A), nameB = endName(st.B);
-  const model = { indep: "独立", traveler: `旅行者（ℓ=${st.param}）`, field: `なめらかな場（t=${st.param}）` }[st.model];
+  const model = { indep: "独立", traveler: `旅行者（ℓ=${st.param}）`, field: `天気・雨雲（t=${st.param}）` }[st.model];
   const ok = ps.filter((x) => isFinite(x)).sort((a, b) => a - b);
   const sa = pa.slice().sort((a, b) => a - b), medA = sa[Math.floor(sa.length / 2)];
   const head = `${nameA} ↔ ${nameB}、単位：${UNITS[st.unit]}、塗り方：${model}。`;
@@ -408,7 +408,7 @@ function buildControls() {
     const wrap = $("param-wrap"), sl = $("param");
     wrap.hidden = st.model === "indep";
     if (st.model === "traveler") { $("param-label").textContent = "旅の長さ ℓ"; sl.min = 1; sl.max = 100; sl.value = 10; }
-    if (st.model === "field") { $("param-label").textContent = "なめらかさ t"; sl.min = 0; sl.max = 60; sl.value = 10; }
+    if (st.model === "field") { $("param-label").textContent = "雨雲の大きさ t"; sl.min = 0; sl.max = 60; sl.value = 10; }
     st.param = +sl.value; $("param-val").textContent = sl.value;
     resample();
   });
