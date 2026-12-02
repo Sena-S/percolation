@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>日本の市区町村パーコレーション</title>
-<meta name="description" content="日本の市区町村をサイトとするパーコレーションのシミュレーション。占有確率 p を動かして、県と県が繋がる瞬間を見る。">
+<title>市区町村パーコレーション</title>
+<meta name="description" content="日本の市区町村をサイトとするパーコレーションのシミュレーション。占有確率 p を動かして、2つの場所が繋がる瞬間を見る。">
 <link rel="stylesheet" href="style.css">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22%3E%3Crect width=%2216%22 height=%2216%22 rx=%223%22 fill=%22%23e0482c%22/%3E%3C/svg%3E">
 </head>
@@ -12,11 +12,12 @@
 <header>
   <a class="back" href="../">← percolation</a>
   <h1>市区町村パーコレーション</h1>
-  <p class="lead">各市区町村を確率 <i>p</i> で塗ります。塗られた市区町村だけを通って、選んだ2つの場所（県や本州の岸）が陸続きで繋がったら「パーコレーション」です。</p>
+  <p class="lead">市区町村を確率 <i>p</i> で塗り、塗られた区域だけで2つの場所が陸続きで繋がったら「パーコレーション」です。</p>
 </header>
 
 <main>
  <div class="col left">
+  <!-- いつも使うもの: p, 状態, 引き直し -->
   <section class="panel pbar">
     <div class="pline">
       <label for="p">占有確率 <i>p</i></label>
@@ -26,6 +27,10 @@
       <input id="p" type="range" min="0" max="1" step="0.001" value="0.3">
       <div id="pc-mark" class="pc-mark" title="このサンプルで初めて繋がる p"></div>
       <div id="area-mark" class="area-mark" title="このサンプルで面積が半分を超える p"></div>
+    </div>
+    <div class="actions">
+      <button id="resample" type="button" class="primary">↻ 乱数を引き直す</button>
+      <button id="sweep" type="button">▶ 0→1 を再生</button>
     </div>
     <div id="status" class="status">まだ繋がっていません</div>
     <dl class="stats">
@@ -37,63 +42,52 @@
     </dl>
   </section>
 
+  <!-- 設定 -->
   <section class="panel options">
+    <h2>つなぐ場所</h2>
     <div class="presets">
-      <button type="button" class="preset" data-a="JS" data-b="PS">本州横断<small>日本海側の岸 ↔ 太平洋側の岸<br>p<sub>c</sub> ≈ 0.28</small></button>
+      <button type="button" class="preset" data-a="JS" data-b="PS">本州横断<small>日本海側 ↔ 太平洋側<br>p<sub>c</sub> ≈ 0.28</small></button>
       <button type="button" class="preset" data-a="2" data-b="35">本州縦断<small>青森県 ↔ 山口県<br>p<sub>c</sub> ≈ 0.72</small></button>
     </div>
-    <p class="note preset-note">細長い本州では、横断（短い方向）は簡単で縦断（長い方向）は難しいので、どちらも無限に大きな系の p<sub>c</sub> = 1/2 からずれます。2つの値は 1/2 を挟んで対称です（0.28 + 0.72 ≈ 1）。</p>
     <div class="row prefs">
-      <label>つなぐ場所
-        <select id="prefA"></select>
-      </label>
+      <select id="prefA" aria-label="つなぐ場所1"></select>
       <span class="arrow">↔</span>
-      <label>
-        <select id="prefB"></select>
-      </label>
+      <select id="prefB" aria-label="つなぐ場所2"></select>
     </div>
 
-    <div class="row">
+    <h2>モデル</h2>
+    <div class="grid2">
       <label>単位
         <select id="unit">
           <option value="muni">市区町村（1,747）</option>
-          <option value="pref">都道府県（47）を直接塗る</option>
-          <option value="coarse">市区町村から都道府県へ粗視化</option>
+          <option value="pref">都道府県（47）</option>
+          <option value="coarse">都道府県に粗視化</option>
         </select>
       </label>
-    </div>
-
-    <div class="row">
       <label>塗り方
         <select id="model">
-          <option value="indep">独立（毎回ランダム）</option>
-          <option value="traveler">旅行者（隣へ移動する旅）</option>
-          <option value="field">なめらかな場（塊ができる）</option>
+          <option value="indep">独立</option>
+          <option value="traveler">旅行者</option>
+          <option value="field">なめらかな場</option>
         </select>
       </label>
-      <label id="param-wrap" hidden><span id="param-label">旅の長さ ℓ</span>
+      <label id="param-wrap" class="span2" hidden><span><span id="param-label">旅の長さ ℓ</span> = <output id="param-val">10</output></span>
         <input id="param" type="range" min="1" max="100" step="1" value="10">
-        <output id="param-val">10</output>
       </label>
     </div>
 
-    <div class="row buttons">
-      <button id="resample" type="button">乱数を引き直す</button>
-      <button id="sweep" type="button">p を 0→1 に動かす</button>
-      <button id="estimate" type="button">1000回試して p_c を推定</button>
-    </div>
-
-    <div class="row view">
-      表示:
-      <button data-view="all" type="button" class="vbtn on">全国</button>
-      <button data-view="east" type="button" class="vbtn">東日本</button>
-      <button data-view="west" type="button" class="vbtn">西日本</button>
-    </div>
+    <h2>推定</h2>
+    <button id="estimate" type="button" class="full">1000回試して p<sub>c</sub> を推定</button>
   </section>
  </div>
 
  <div class="col right">
   <section class="mapbox">
+    <div class="view" role="group" aria-label="表示範囲">
+      <button data-view="all" type="button" class="vbtn on">全国</button>
+      <button data-view="east" type="button" class="vbtn">東日本</button>
+      <button data-view="west" type="button" class="vbtn">西日本</button>
+    </div>
     <svg id="map" role="img" aria-label="日本の市区町村地図"></svg>
     <div id="tip" class="tip" hidden></div>
     <ul class="legend">
@@ -109,25 +103,43 @@
     <h2>推定結果</h2>
     <p id="est-text"></p>
     <canvas id="est-canvas" width="640" height="260"></canvas>
-    <p class="note">赤：各サンプルで初めて繋がった p の分布（棒）と、その p までに繋がっている確率 R(p)（線）。R(p)=1/2 となる p が有限系での p<sub>c</sub> の推定値です。緑：面積が半分を超えた p の分布。</p>
+    <p class="note">赤：初めて繋がった p の分布（棒）と、その p までに繋がっている確率 R(p)（線）。R(p) = 1/2 となる p が p<sub>c</sub> の推定値。緑：面積が半分を超えた p の分布。</p>
   </section>
 
   <section class="panel about">
     <h2>しくみ</h2>
-    <ul>
-      <li>頂点は1,747市区町村（政令指定都市は1市、東京23区は区ごと）。境界線を共有する市区町村どうしが隣り合います。海や海峡を挟んだ区域は繋がりません。</li>
-      <li>「独立」では、各市区町村に 0〜1 の一様乱数を割り当て、乱数が <i>p</i> より小さい区域を塗ります。各区域が互いに独立に確率 <i>p</i> で塗られ、塗られる個数も揺らぎます。乱数は固定したまま <i>p</i> だけを動かすので、同じサンプルのまま連続的に変化します。</li>
-      <li>行政区域の地図では境界点のほぼ全てが3区域の接点なので、隣接グラフはほぼ三角形分割になり、無限に大きな系では臨界確率は <b>p<sub>c</sub> = 1/2</b> になると考えられます。</li>
-      <li>本州は有限で細長いので、繋ぐ方向で値が変わります。日本海側の岸 ↔ 太平洋・瀬戸内海側の岸の横断は約 0.28、青森県 ↔ 山口県の縦断は約 0.72 です。</li>
-      <li>2つの値が 1/2 を挟んで対称になるのは、次の理由です。境界を4つの弧に分けた三角形分割では、どの <i>p</i> でもどの塗り方でも、「塗られた区域で横断できる」と「塗られていない区域で縦断できる」のどちらか一方だけが起きます（Hex の定理と同じ議論）。塗られていない区域は確率 1−<i>p</i> で塗られた区域と同じ分布なので、横断の確率 R<sub>横</sub>(<i>p</i>) と縦断の確率 R<sub>縦</sub> の間に R<sub>横</sub>(<i>p</i>) = 1 − R<sub>縦</sub>(1−<i>p</i>) が成り立ちます。実際の本州の地図は完全な三角形分割ではない（4区域以上が接する点がある、岸の区分が完全な4分割ではない）ので、この関係は臨界点付近でも約98%のサンプルでしか成り立ちませんが、p<sub>c</sub> の対称性はほぼ保たれます。</li>
-      <li>「面積が半分を超える p」は、塗られた市区町村の面積の合計が全体（北方領土を含む約37.6万 km²）の半分を超える瞬間です。市区町村の面積は 3.4 km²（舟橋村）から 2,168 km²（高山市）まで大きく違うので、塗られた区域の数の割合と面積の割合は一致しません。</li>
-      <li>「単位」で都道府県を選ぶと、47都道府県を1つずつのサイトとして扱います。「直接塗る」は各県を確率 <i>p</i> で塗ります。「粗視化」は、市区町村で塗ったサンプルをそのまま使い、県内の塗られた面積が県の面積の半分を超えた県を塗ります（実空間くりこみの多数決ルール）。粗視化したときの県の塗られ方は <i>p</i> = 1/2 付近で急に変わり、<i>p</i> が 1/2 より小さいと県はほとんど塗られず、大きいとほとんど塗られます。</li>
-      <li>岸は、海に面した本州の市区町村を県で振り分けたものです（兵庫県は北部が日本海側、南部が瀬戸内海側。両端の青森県・山口県は含めません）。</li>
-      <li>「旅行者」と「なめらかな場」は塗る順番が決まるモデルなので、順番の先頭から割合 <i>p</i> の区域を塗ります。</li>
-      <li>「旅行者」は、ランダムな市区町村から隣へ ℓ 歩移動する旅を繰り返し、初めて訪れた順に塗ります。訪れた場所が道筋に沿って繋がるので、より小さな <i>p</i> で繋がります。</li>
-      <li>「なめらかな場」は、ランダムな値を隣どうしで t 回平均してから大きい順に塗ります。塊はできますが、塗る/塗らないの対称性が保たれます。</li>
-    </ul>
-    <p class="note">データ：国土数値情報（行政区域）N03 2021年1月1日時点（国土交通省）を <a href="https://github.com/smartnews-smri/japan-topography">smartnews-smri/japan-topography</a> 経由で加工。</p>
+    <details open>
+      <summary>ルール</summary>
+      <p>境界線を共有する市区町村どうしが隣り合います（海を挟むと繋がりません）。各区域に 0〜1 の乱数を割り当て、乱数が <i>p</i> より小さい区域を塗ります。乱数は固定したまま <i>p</i> だけを動かすので、同じサンプルが連続的に変わります。</p>
+    </details>
+    <details>
+      <summary>なぜ p<sub>c</sub> = 1/2？</summary>
+      <p>行政区域の地図では境界点のほぼ全てが3区域の接点なので、隣接グラフはほぼ三角形分割です。三角形分割では、無限に大きな系の臨界確率は <b>p<sub>c</sub> = 1/2</b> になります（三角格子と同じ）。</p>
+    </details>
+    <details>
+      <summary>横断と縦断で値が違うのは？</summary>
+      <p>本州は有限で細長いので、短い方向の横断は簡単（約 0.28）、長い方向の縦断は難しい（約 0.72）です。境界を4つに分けた三角形分割では「塗られた区域で横断できる」と「塗られていない区域で縦断できる」のどちらか一方だけが起きるので、2つの値は 1/2 を挟んで対称になります。実際の地図は完全な三角形分割ではないので、この関係は約98%のサンプルで成り立ちます。</p>
+    </details>
+    <details>
+      <summary>塗り方</summary>
+      <dl class="defs">
+        <dt>独立</dt><dd>各区域が互いに独立に確率 <i>p</i> で塗られる普通のパーコレーション。</dd>
+        <dt>旅行者</dt><dd>ランダムな区域から隣へ ℓ 歩移動する旅を繰り返し、初めて訪れた順に、先頭から割合 <i>p</i> を塗ります。道筋に沿って繋がるので、小さな <i>p</i> で繋がります。</dd>
+        <dt>なめらかな場</dt><dd>乱数を隣どうしで t 回平均してから大きい順に塗ります。塊はできますが、塗る・塗らないの対称性は保たれます。</dd>
+      </dl>
+    </details>
+    <details>
+      <summary>単位と粗視化</summary>
+      <p>「都道府県を直接塗る」は47都道府県をサイトにします。「粗視化」は市区町村のサンプルから、県内の塗られた面積が半分を超えた県を塗ります（実空間くりこみの多数決ルール）。県が塗られる割合は <i>p</i> = 1/2 を境に急に変わります。</p>
+    </details>
+    <details>
+      <summary>面積</summary>
+      <p>市区町村の面積は 3.4 km²（舟橋村）から 2,168 km²（高山市）まで違うので、塗られた区域の数の割合と面積の割合は一致しません。「面積が半分を超える p」は、塗られた面積が全体（約37.6万 km²、北方領土を含む）の半分を超える瞬間です。</p>
+    </details>
+    <details>
+      <summary>データ</summary>
+      <p>国土数値情報（行政区域）N03 2021年1月1日時点（国土交通省）を <a href="https://github.com/smartnews-smri/japan-topography">smartnews-smri/japan-topography</a> 経由で加工。政令指定都市は1市、東京23区は区ごとに1区域。本州の岸は、海に面した市区町村を県で振り分けたものです（兵庫県は北部が日本海側、両端の青森県・山口県は含めない）。</p>
+    </details>
   </section>
  </div>
 </main>

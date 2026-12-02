@@ -238,10 +238,10 @@ function resample() { sample(t, tm); recompute(); }
 let sweeping = false;
 function sweep() {
   if (sweeping) { sweeping = false; return; }
-  sweeping = true; $("sweep").textContent = "止める";
+  sweeping = true; $("sweep").textContent = "■ 止める";
   let p = 0, hold = 0;
   const step = () => {
-    if (!sweeping) { $("sweep").textContent = "p を 0→1 に動かす"; return; }
+    if (!sweeping) { $("sweep").textContent = "▶ 0→1 を再生"; return; }
     if (hold > 0) hold--;
     else {
       const before = p > firstP, beforeA = p > areaP;
@@ -250,7 +250,7 @@ function sweep() {
       if (!beforeA && p > areaP) hold = Math.max(hold, 45);   // 面積が半分を超えた瞬間も
     }
     st.p = p; $("p").value = p; render();
-    if (p >= 1) { sweeping = false; $("sweep").textContent = "p を 0→1 に動かす"; return; }
+    if (p >= 1) { sweeping = false; $("sweep").textContent = "▶ 0→1 を再生"; return; }
     requestAnimationFrame(step);
   };
   requestAnimationFrame(step);
@@ -269,7 +269,7 @@ function estimate() {
     }
     btn.textContent = `計算中… ${out.length}/${M}`;
     if (out.length < M) { setTimeout(chunk, 0); return; }
-    btn.disabled = false; btn.textContent = "1000回試して p_c を推定";
+    btn.disabled = false; btn.innerHTML = "1000回試して p<sub>c</sub> を推定";
     render();                                // union-find の作業領域を表示用に戻す
     showEstimate(out, outA);
   };

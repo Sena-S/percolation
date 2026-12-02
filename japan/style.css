@@ -86,7 +86,7 @@ button:disabled { opacity: .5; cursor: progress; }
 .preset.on { background: var(--big); border-color: var(--big); color: #fff; }
 .preset.on small { color: rgba(255,255,255,.85); }
 .preset-note { margin: 6px 0 4px; }
-.view { font-size: .85rem; color: var(--muted); }
+
 .vbtn.on { background: var(--big); color: #fff; border-color: var(--big); }
 #param-wrap { min-width: 150px; }
 .mapbox { position: relative; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 8px; }
@@ -110,3 +110,28 @@ button:disabled { opacity: .5; cursor: progress; }
 .note { font-size: .8rem; color: var(--muted); }
 .about ul { padding-left: 1.2em; margin: 0 0 8px; }
 a { color: var(--big); }
+
+/* ---- 配置の見直し ---- */
+.actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 4px 0 8px; }
+.actions button { padding: 9px 8px; font-weight: 600; white-space: nowrap; }
+button.primary { background: var(--big); border-color: var(--big); color: #fff; }
+button.primary:hover { filter: brightness(1.08); }
+.options h2 { font-size: .78rem; font-weight: 700; color: var(--muted); letter-spacing: .06em; margin: 14px 0 6px; }
+.options h2:first-child { margin-top: 0; }
+.preset small { line-height: 1.4; }
+.row.prefs { display: flex; flex-wrap: nowrap; align-items: center; gap: 6px; margin: 8px 0 0; }
+.row.prefs select { flex: 1 1 0; min-width: 0; }
+.row.prefs .arrow { padding: 0; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.grid2 label { display: flex; flex-direction: column; gap: 2px; font-size: .8rem; color: var(--muted); }
+.grid2 select { width: 100%; }
+.grid2 .span2 { grid-column: 1 / -1; }
+button.full { width: 100%; padding: 9px; }
+.mapbox .view { position: absolute; top: 12px; right: 12px; display: flex; gap: 4px; z-index: 2; }
+.mapbox .view button { padding: 3px 9px; font-size: .8rem; background: var(--panel); }
+.mapbox .view button.on { background: var(--big); border-color: var(--big); color: #fff; }
+.about details { border-top: 1px solid var(--line); padding: 8px 0; }
+.about details:first-of-type { border-top: none; }
+.about summary { cursor: pointer; font-weight: 600; }
+.about details p, .about .defs { margin: 6px 0 0; font-size: .9rem; }
+.defs dt { font-weight: 600; margin-top: 4px; } .defs dd { margin: 0 0 0 1em; }
