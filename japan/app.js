@@ -1,5 +1,7 @@
 // 日本の市区町村パーコレーション
-// 各市区町村に「塗る順番」を割り当て、先頭から割合 p までを塗る。
+// 各市区町村に値 val を割り当て、val < p の区域を塗る。
+//   独立: val は [0,1) の一様乱数（各区域が独立に確率 p で塗られる）
+//   旅行者・なめらかな場: 塗る順番を決め、k 番目の区域に val = (k+1/2)/N（先頭から割合 p を塗る）
 // 塗られた区域だけで2つの県が陸続きで繋がるかを union-find で判定する。
 "use strict";
 
@@ -14,7 +16,7 @@ const SVGNS = "http://www.w3.org/2000/svg";
 
 let D, N, adj, pref, comp, coast, paths = [], cls = [];
 let inA, inB;                         // つなぐ2つの端（県 or 本州の岸）に属するか
-let order, pos, firstN;
+let order, val, firstP;        // firstP: このサンプルで初めて繋がる p（繋がらなければ Infinity）
 let parent, size, flag;
 const st = { p: 0.3, model: "indep", param: 10, A: "2", B: "35" };   // 初期設定は本州縦断（青森↔山口）
 // 端の選び方: 県コード（"1"〜"47"）か、本州の岸 "JS"（日本海側）/ "PS"（太平洋・瀬戸内海側）
@@ -54,10 +56,12 @@ function union(a, b) {
 const endFlag = (i) => inA[i] | (inB[i] << 1);
 
 // ------------------------------------------------------------ 塗る順番
-function genOrder(model, param, out) {
-  if (model === "indep") {
-    for (let i = 0; i < N; i++) out[i] = i;
-    for (let i = N - 1; i > 0; i--) { const j = randInt(i + 1); [out[i], out[j]] = [out[j], out[i]]; }
+function genOrder(model, param, out, v) {
+  if (model === "indep") {                    // 各区域に独立な一様乱数。順番はその昇順
+    for (let i = 0; i < N; i++) v[i] = rand();
+    const idx = Array.from({ length: N }, (_, i) => i).sort((a, b) => v[a] - v[b]);
+    for (let i = 0; i < N; i++) out[i] = idx[i];
+    return out;
   } else if (model === "traveler") {          // 長さ ℓ の旅を繰り返し、初めて訪れた順
     const seen = new Uint8Array(N); let k = 0;
     while (k < N) {
@@ -80,39 +84,41 @@ function genOrder(model, param, out) {
     const idx = Array.from({ length: N }, (_, i) => i).sort((a, b) => phi[b] - phi[a]);
     for (let i = 0; i < N; i++) out[i] = idx[i];
   }
+  for (let k = 0; k < N; k++) v[out[k]] = (k + 0.5) / N;
   return out;
 }
 
-// このサンプルで2県が初めて繋がる占有数（繋がらなければ N+1）
-function firstCrossing(ord) {
+// このサンプルで2つの場所が初めて繋がる p（繋がらなければ Infinity）
+function firstCrossing(ord, v) {
   const occ = new Uint8Array(N);
   for (let i = 0; i < N; i++) { parent[i] = i; size[i] = 1; flag[i] = endFlag(i); }
   for (let n = 0; n < N; n++) {
-    const v = ord[n]; occ[v] = 1;
-    let r = find(v);
-    for (const w of adj[v]) if (occ[w]) r = union(r, w);
-    if (flag[find(v)] === 3) return n + 1;
+    const u = ord[n]; occ[u] = 1;
+    let r = find(u);
+    for (const w of adj[u]) if (occ[w]) r = union(r, w);
+    if (flag[find(u)] === 3) return v[u];      // 最後に塗った区域の値 = 繋がる瞬間の p
   }
-  return N + 1;
+  return Infinity;
 }
 
 // ------------------------------------------------------------ 描画
 function render() {
-  const n = Math.round(st.p * N);
+  const p = st.p; let n = 0;
   for (let i = 0; i < N; i++) { parent[i] = i; size[i] = 1; flag[i] = endFlag(i); }
   for (let i = 0; i < N; i++) {
-    if (pos[i] >= n) continue;
-    for (const w of adj[i]) if (pos[w] < n) union(i, w);
+    if (val[i] >= p) continue;
+    n++;
+    for (const w of adj[i]) if (val[w] < p) union(i, w);
   }
   let big = -1, bigSize = 0, spanRoot = -1;
   for (let i = 0; i < N; i++) {
-    if (pos[i] >= n || parent[i] !== i) continue;
+    if (val[i] >= p || parent[i] !== i) continue;
     if (size[i] > bigSize) { bigSize = size[i]; big = i; }
     if (flag[i] === 3) spanRoot = i;
   }
   for (let i = 0; i < N; i++) {
     let c;
-    if (pos[i] >= n) c = (inA[i] || inB[i]) ? "a" : "e";
+    if (val[i] >= p) c = (inA[i] || inB[i]) ? "a" : "e";
     else {
       const r = find(i);
       c = r === spanRoot ? "s" : r === big ? "b" : "o";
@@ -143,17 +149,16 @@ function sameLand() {
 
 function updateMark() {
   const m = $("pc-mark");
-  if (firstN > N) { m.style.display = "none"; $("s-pc").textContent = "繋がらない"; return; }
-  const x = firstN / N;
+  if (!isFinite(firstP)) { m.style.display = "none"; $("s-pc").textContent = "繋がらない"; return; }
+  const x = firstP;
   m.style.display = "block";
   m.style.left = `calc(${(x * 100).toFixed(2)}% + ${(8 - 16 * x).toFixed(1)}px)`;   // つまみの幅を補正
   $("s-pc").textContent = `p = ${x.toFixed(3)}`;
 }
 
 function resample() {
-  genOrder(st.model, st.param, order);
-  for (let k = 0; k < N; k++) pos[order[k]] = k;
-  firstN = firstCrossing(order);
+  genOrder(st.model, st.param, order, val);
+  firstP = firstCrossing(order, val);
   updateMark();
   render();
 }
@@ -168,9 +173,9 @@ function sweep() {
     if (!sweeping) { $("sweep").textContent = "p を 0→1 に動かす"; return; }
     if (hold > 0) hold--;
     else {
-      const before = Math.round(p * N) >= firstN;
+      const before = p > firstP;
       p = Math.min(1, p + 0.0025);
-      if (!before && Math.round(p * N) >= firstN) hold = 70;   // 繋がった瞬間で一時停止
+      if (!before && p > firstP) hold = 70;                   // 繋がった瞬間で一時停止
     }
     st.p = p; $("p").value = p; render();
     if (p >= 1) { sweeping = false; $("sweep").textContent = "p を 0→1 に動かす"; return; }
@@ -181,13 +186,13 @@ function sweep() {
 
 // ------------------------------------------------------------ 多数のサンプルで p_c を推定
 function estimate() {
-  const M = 1000, out = [], ord = new Int32Array(N);
+  const M = 1000, out = [], ord = new Int32Array(N), v = new Float64Array(N);
   const btn = $("estimate"); btn.disabled = true;
   const saved = { parent: parent.slice(), size: size.slice(), flag: flag.slice() };
   const chunk = () => {
     for (let k = 0; k < 25 && out.length < M; k++) {
-      genOrder(st.model, st.param, ord);
-      out.push(firstCrossing(ord));
+      genOrder(st.model, st.param, ord, v);
+      out.push(firstCrossing(ord, v));
     }
     btn.textContent = `計算中… ${out.length}/${M}`;
     if (out.length < M) { setTimeout(chunk, 0); return; }
@@ -198,11 +203,11 @@ function estimate() {
   chunk();
 }
 
-function showEstimate(ns) {
+function showEstimate(ps) {
   $("est-panel").hidden = false;
   const nameA = endName(st.A), nameB = endName(st.B);
   const model = { indep: "独立", traveler: `旅行者（ℓ=${st.param}）`, field: `なめらかな場（t=${st.param}）` }[st.model];
-  const ok = ns.filter((n) => n <= N).map((n) => n / N).sort((a, b) => a - b);
+  const ok = ps.filter((x) => isFinite(x)).sort((a, b) => a - b);
   if (!ok.length) { $("est-text").textContent = `${nameA}と${nameB}は陸続きではないので、どの p でも繋がりません。`; return; }
   const med = ok[Math.floor(ok.length / 2)];
   const mean = ok.reduce((a, b) => a + b, 0) / ok.length;
@@ -278,8 +283,8 @@ function buildMap() {
   }
   const show = (e) => {
     const t = e.target; if (t.tagName !== "path") { tip.hidden = true; return; }
-    const i = +t.dataset.i, n = Math.round(st.p * N);
-    tip.textContent = `${D.names[i]}（${pos[i] < n ? "塗られている" : "塗られていない"}）`;
+    const i = +t.dataset.i;
+    tip.textContent = `${D.names[i]}（${val[i] < st.p ? "塗られている" : "塗られていない"}）`;
     const box = svg.parentElement.getBoundingClientRect();
     tip.style.left = `${Math.min(e.clientX - box.left + 10, box.width - tip.offsetWidth - 4)}px`;
     tip.style.top = `${e.clientY - box.top + 12}px`;
@@ -304,7 +309,7 @@ function buildControls() {
   $("p").addEventListener("input", (e) => { st.p = +e.target.value; render(); });
   const onPref = () => {
     st.A = $("prefA").value; st.B = $("prefB").value; setEnds();
-    firstN = firstCrossing(order); updateMark(); render(); markPreset();
+    firstP = firstCrossing(order, val); updateMark(); render(); markPreset();
   };
   // 横断・縦断のプリセット（どちら向きに選んでも点灯）
   const markPreset = () => document.querySelectorAll(".preset").forEach((b) => {
@@ -338,7 +343,7 @@ fetch("data/japan.json").then((r) => r.json()).then((data) => {
   D = data; N = D.codes.length; adj = D.adj;
   pref = D.codes.map((c) => parseInt(c.slice(0, 2), 10));
   comp = components();
-  order = new Int32Array(N); pos = new Int32Array(N);
+  order = new Int32Array(N); val = new Float64Array(N);
   parent = new Int32Array(N); size = new Int32Array(N); flag = new Uint8Array(N);
   coast = D.coast; inA = new Uint8Array(N); inB = new Uint8Array(N); setEnds();
   buildMap(); buildControls(); resample();
