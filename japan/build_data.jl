@@ -90,7 +90,48 @@ coast = map(1:nv(g)) do i
 end
 println("本州の岸: 日本海側 ", count(==(1), coast), ", 太平洋・瀬戸内海側 ", count(==(2), coast))
 
-out = Dict("coast" => coast,
+# ---- 面積 [km²]: 詳細版の境界から、局所的な正距円筒図法 + 靴ひも公式で計算
+dring(r) = reduce(vcat, [a >= 0 ? darcs[a+1] : reverse(darcs[~a+1]) for a in r])
+function ringarea(pts)
+    lat0 = sum(last, pts) / length(pts); kx = 111.32 * cosd(lat0); ky = 110.57
+    s = 0.0
+    for i in 1:length(pts)-1
+        s += (pts[i][1] * pts[i+1][2] - pts[i+1][1] * pts[i][2]) * kx * ky
+    end
+    abs(s) / 2
+end
+polyarea(rs) = ringarea(dring(rs[1])) - sum(ringarea(dring(r)) for r in rs[2:end]; init=0.0)
+area = zeros(nv(g))
+for gm in first(values(detail["objects"]))["geometries"]
+    c = gm["properties"]["N03_007"]; (c === nothing || !haskey(gm, "arcs")) && continue
+    area[idx[c]] += gm["type"] == "Polygon" ? polyarea(gm["arcs"]) : sum(polyarea(rs) for rs in gm["arcs"])
+end
+@printf("面積: 合計 %.0f km², 最大 %s %.0f km², 最小 %s %.1f km²\n", sum(area),
+        g.names[argmax(area)], maximum(area), g.names[argmin(area)], minimum(area))
+
+# ---- 県境の線（軽量版の arc のうち、別の県の市区町村どうしが共有するもの）
+light = JSON.parsefile(joinpath(T, "s0001/N03-21_210101_designated_city.json"))
+lsx, lsy = light["transform"]["scale"]; ltx, lty = light["transform"]["translate"]
+larcs = map(light["arcs"]) do a
+    x = 0; y = 0
+    [(x += p[1]; y += p[2]; proj(x * lsx + ltx, y * lsy + lty)) for p in a]
+end
+lpref = Dict{Int,Set{String}}()
+lown!(pc, a::Integer) = push!(get!(lpref, a >= 0 ? a : ~a, Set{String}()), pc)
+lown!(pc, a::AbstractVector) = foreach(x -> lown!(pc, x), a)
+for gm in first(values(light["objects"]))["geometries"]
+    c = gm["properties"]["N03_007"]; (c === nothing || !haskey(gm, "arcs")) && continue
+    lown!(c[1:2], gm["arcs"])
+end
+border = IOBuffer()
+for (k, s) in lpref
+    length(s) >= 2 || continue
+    pts = larcs[k+1]
+    print(border, "M", round(pts[1][1], digits=1), " ", round(pts[1][2], digits=1))
+    for p in pts[2:end]; print(border, "L", round(p[1], digits=1), " ", round(p[2], digits=1)); end
+end
+
+out = Dict("coast" => coast, "prefBorder" => String(take!(border)), "area" => round.(area, digits=2),
     "source" => "国土数値情報（行政区域）N03 2021年1月1日時点 / smartnews-smri/japan-topography",
     "width" => 1000, "height" => ceil(Int, (LAT1 - 24.0) * S),
     "codes" => g.codes, "names" => g.names,
