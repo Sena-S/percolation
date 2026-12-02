@@ -7,6 +7,9 @@
 <meta name="description" content="格子のパーコレーションをブロックごとに粗視化して、実空間くりこみの流れと固定点を目で見るシミュレーション。">
 <link rel="stylesheet" href="style.css">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22%3E%3Crect width=%2216%22 height=%2216%22 rx=%223%22 fill=%22%233f7ea6%22/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../shared/katex/katex.min.css">
+<script defer src="../shared/katex/katex.min.js"></script>
+<script defer src="../shared/katex/auto-render.min.js" onload="renderMathInElement(document.body, {delimiters: [{left: '\\[', right: '\\]', display: true}, {left: '\\(', right: '\\)', display: false}], throwOnError: false})"></script>
 </head>
 <body>
 <header>
@@ -19,7 +22,7 @@
  <div class="col left">
   <section class="panel pbar">
     <div class="pline">
-      <label for="p">占有確率 <i>p</i></label>
+      <label for="p">占有確率 \(p\)</label>
       <output id="pval">0.000</output>
     </div>
     <div class="slider-wrap">
@@ -33,7 +36,7 @@
     </div>
     <div class="jumps">
       <button id="to-fix" type="button"><span class="key fix"></span>固定点 p* = <b id="fix-val">–</b></button>
-      <button id="to-pc" type="button"><span class="key pc"></span>本当の p<sub>c</sub> = <b id="pc-val">–</b></button>
+      <button id="to-pc" type="button"><span class="key pc"></span>本当の \(p_c\) = <b id="pc-val">–</b></button>
     </div>
     <p id="flow-msg" class="flow-msg"></p>
   </section>
@@ -77,7 +80,7 @@
   </section>
 
   <section class="panel flow-panel">
-    <h2>くりこみの流れ <small>p → p' = R(p) を繰り返す</small></h2>
+    <h2>くりこみの流れ <small>\(p \to p' = R(p)\) を繰り返す</small></h2>
     <canvas id="flow" width="640" height="420"></canvas>
     <p class="note">曲線が R(p)、点線が p' = p。今の p から出発して「曲線まで上下 → 対角線まで左右」を繰り返す階段が、粗視化するたびに p がどう変わるかを表します。● は実際のサンプルで各段の占有率を測った値です。</p>
   </section>
@@ -90,20 +93,20 @@
     </details>
     <details>
       <summary>流れと固定点</summary>
-      <p>ブロックが占有される確率を R(p) とすると、粗視化で p は p' = R(p) に変わります。R(p) = p となる固定点は3つあり、0 と 1 は安定、その間の p* は不安定です。p &lt; p* なら繰り返すたびに 0 へ（遠くから見ると何も繋がっていない）、p &gt; p* なら 1 へ（全部繋がっている）流れます。p = p* のときだけ、何段粗くしても見た目が変わりません。これが臨界点で、クラスタが自己相似（フラクタル）になる理由です。</p>
+      <p>ブロックが占有される確率を R(p) とすると、粗視化で \(p\) は \[p' = R(p)\] に変わります。\(R(p) = p\) となる固定点は3つあり、0 と 1 は安定、その間の \(p^*\) は不安定です。\(p &lt; p^*\) なら繰り返すたびに 0 へ（遠くから見ると何も繋がっていない）、\(p &gt; p^*\) なら 1 へ（全部繋がっている）流れます。\(p = p^*\) のときだけ、何段粗くしても見た目が変わりません。これが臨界点で、クラスタが自己相似（フラクタル）になる理由です。</p>
     </details>
     <details>
       <summary>臨界指数 ν</summary>
-      <p>p* から δ だけずれていると、1回の粗視化でずれは λ = R'(p*) 倍に広がります。ずれが 1 くらいになるまでの段数から相関長が決まり、ξ ∝ |δ|<sup>−ν</sup>、ν = ln b / ln λ となります。2次元パーコレーションの正確な値は ν = 4/3 ≈ 1.333 です。</p>
+      <p>\(p^*\) から \(\delta\) だけずれていると、1回の粗視化でずれは \(\lambda = R'(p^*)\) 倍に広がります。ずれが 1 くらいになるまでの段数から相関長が決まり、\[\xi \propto |\delta|^{-\nu}, \qquad \nu = \frac{\ln b}{\ln \lambda}\] となります。2次元パーコレーションの正確な値は \(\nu = 4/3 \approx 1.333\) です。</p>
     </details>
     <details>
       <summary>近似であること</summary>
-      <p>小さなブロックでのくりこみは近似なので、固定点 p* はルールと b によって変わります。正方格子では、「どちらかに貫通」と「両方に貫通」の固定点が本当の p<sub>c</sub> = 0.5927 を下と上から挟み、b を大きくすると幅が縮みます。三角格子では、多数決の固定点がちょうど 1/2 で本当の p<sub>c</sub> と一致します。塗る・塗らないを入れ替えても三角格子の繋がり方は変わらない（自己整合）ためです。正方格子の多数決も 1/2 になりますが、これは正方格子では正しくありません。</p>
+      <p>小さなブロックでのくりこみは近似なので、固定点 \(p^*\) はルールと \(b\) によって変わります。正方格子では、「どちらかに貫通」と「両方に貫通」の固定点が本当の \(p_c\) = 0.5927 を下と上から挟み、\(b\) を大きくすると幅が縮みます。三角格子では、多数決の固定点がちょうど 1/2 で本当の \(p_c\) と一致します。塗る・塗らないを入れ替えても三角格子の繋がり方は変わらない（自己整合）ためです。正方格子の多数決も 1/2 になりますが、これは正方格子では正しくありません。</p>
     </details>
     <details>
       <summary>三角格子・ハニカム格子の描き方</summary>
       <p>三角格子は、各段を半個ずつずらしたレンガ積みで描いています。1つのレンガは左右に2つ、上下に2つずつ、合わせて6つのレンガと辺で接するので、三角格子と同じ繋がり方になります。</p>
-      <p>ハニカム（蜂の巣）格子は、正方形のマス目から上下の辺を1つおきに取り除いた形で描いています（太い線が繋がっていない辺）。各マスは左右の2つと、上か下のどちらか1つの、合わせて3つと繋がるので、ハニカム格子と同じ繋がり方になります。近傍が少ないぶん繋がりにくく、p<sub>c</sub> = 0.6970 と大きくなります。粗視化した後の格子も、同じハニカムの繋がり方で扱っています（これも近似の一部です）。</p>
+      <p>ハニカム（蜂の巣）格子は、正方形のマス目から上下の辺を1つおきに取り除いた形で描いています（太い線が繋がっていない辺）。各マスは左右の2つと、上か下のどちらか1つの、合わせて3つと繋がるので、ハニカム格子と同じ繋がり方になります。近傍が少ないぶん繋がりにくく、\(p_c\) = 0.6970 と大きくなります。粗視化した後の格子も、同じハニカムの繋がり方で扱っています（これも近似の一部です）。</p>
     </details>
   </section>
  </div>

@@ -147,3 +147,5 @@ button.full { width: 100%; padding: 9px; }
 #map.coarse path.e { stroke: var(--empty); stroke-width: .4; } #map.coarse path.o { stroke: var(--occ); stroke-width: .4; }
 #map.coarse path.b { stroke: var(--big); stroke-width: .4; } #map.coarse path.s { stroke: var(--span); stroke-width: .4; }
 #map.coarse path.a { stroke: var(--end); stroke-width: .4; }
+
+.katex-display { margin: 0.6em 0; overflow-x: auto; overflow-y: hidden; }

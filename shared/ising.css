@@ -13,3 +13,5 @@ canvas.pixel { image-rendering: pixelated; }
 .mark.tc { background: var(--span); width: 3px; }
 .tree-panel canvas { width: 100%; height: auto; display: block; background: var(--bg); border-radius: 8px; touch-action: manipulation; }
 #Tval { font: 700 2rem/1 ui-monospace, "SF Mono", Menlo, monospace; font-variant-numeric: tabular-nums; }
+
+.katex-display { margin: 0.6em 0; overflow-x: auto; overflow-y: hidden; }

@@ -8,19 +8,22 @@
 <link rel="stylesheet" href="../renormalization/style.css">
 <link rel="stylesheet" href="../shared/ising.css">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22%3E%3Crect width=%2216%22 height=%2216%22 rx=%223%22 fill=%22%237b5ea7%22/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../shared/katex/katex.min.css">
+<script defer src="../shared/katex/katex.min.js"></script>
+<script defer src="../shared/katex/auto-render.min.js" onload="renderMathInElement(document.body, {delimiters: [{left: '\\[', right: '\\]', display: true}, {left: '\\(', right: '\\)', display: false}], throwOnError: false})"></script>
 </head>
 <body>
 <header>
   <a class="back" href="../">← percolation</a>
   <h1>2次元イジング模型</h1>
-  <p class="lead">正方格子に並んだスピン（↑ か ↓）が、隣どうし同じ向きをそろえようとする模型です。2次元では、温度 <i>T</i> が臨界温度 T<sub>c</sub> = 2/ln(1+√2) ≈ 2.269 より低いと、全体の向きが自発的にそろいます（相転移）。</p>
+  <p class="lead">正方格子に並んだスピン（↑ か ↓）が、隣どうし同じ向きをそろえようとする模型です。2次元では、温度 \(T\) が臨界温度 \(T_c = 2/\ln(1+\sqrt{2}) \approx 2.269\) より低いと、全体の向きが自発的にそろいます（相転移）。</p>
 </header>
 
 <main>
  <div class="col left">
   <section class="panel pbar">
     <div class="pline">
-      <label for="T">温度 <i>T</i></label>
+      <label for="T">温度 \(T\)</label>
       <output id="Tval">–</output>
     </div>
     <div class="slider-wrap">
@@ -32,7 +35,7 @@
       <button id="randomize" type="button">↻ ばらばらに戻す</button>
     </div>
     <div class="jumps">
-      <button id="to-tc" type="button"><span class="key span"></span>T<sub>c</sub> ≈ <b>2.269</b> へ</button>
+      <button id="to-tc" type="button"><span class="key span"></span>\(T_c\) ≈ <b>2.269</b> へ</button>
       <button id="allup" type="button">全部 ↑ にする</button>
     </div>
     <dl class="stats">
@@ -70,11 +73,11 @@
     <div class="plots">
       <figure>
         <canvas id="flow" width="560" height="460"></canvas>
-        <figcaption>各段の、隣どうしのスピンの相関 c<sub>k</sub> を、横軸 c<sub>k</sub>、縦軸 c<sub>k+1</sub> に並べたもの（実測）。点線より下なら粗くするほど 0（無秩序）へ、上なら 1（秩序）へ流れます。T<sub>c</sub> ではほぼ動かない点（固定点）の近くに留まります。</figcaption>
+        <figcaption>各段の、隣どうしのスピンの相関 \(c_k\) を、横軸 \(c_k\)、縦軸 \(c_{k+1}\) に並べたもの（実測）。点線より下なら粗くするほど 0（無秩序）へ、上なら 1（秩序）へ流れます。\(T_c\) ではほぼ動かない点（固定点）の近くに留まります。</figcaption>
       </figure>
       <figure>
         <canvas id="mag" width="560" height="460"></canvas>
-        <figcaption>磁化の大きさ |m| と温度。線は Onsager–Yang の厳密解 (1 − sinh<sup>−4</sup>(2/T))<sup>1/8</sup>、● は温度を動かしながら測った値です。</figcaption>
+        <figcaption>磁化の大きさ \(|m|\) と温度。線は Onsager–Yang の厳密解 \(|m| = (1 - \sinh^{-4}(2/T))^{1/8}\)、● は温度を動かしながら測った値です。</figcaption>
       </figure>
     </div>
   </section>
@@ -83,19 +86,19 @@
     <h2>しくみ</h2>
     <details open>
       <summary>模型と動かし方</summary>
-      <p>エネルギーは E = −J Σ s<sub>i</sub>s<sub>j</sub> − h Σ s<sub>i</sub>（和は上下左右の隣どうし、J = 1）。「1つずつ」はメトロポリス法で、ランダムに選んだスピンを、エネルギーの変化 ΔE に応じて確率 min(1, e<sup>−ΔE/T</sup>) で反転させます。「クラスタ」は Wolff 法で、同じ向きの隣を確率 1 − e<sup>−2/T</sup> でつないだ塊をまとめて反転させます。臨界点の近くでは大きな塊がゆっくりしか動かないので、クラスタ更新の方がずっと速く平衡に達します。</p>
+      <p>エネルギーは \[E = -J\sum_{\langle i,j \rangle} s_i s_j - h\sum_i s_i\] です（\(\langle i,j \rangle\) は上下左右の隣どうし、\(J = 1\)）。「1つずつ」はメトロポリス法で、ランダムに選んだスピンを、エネルギーの変化 \(\Delta E\) に応じて確率 \(\min(1, e^{-\Delta E/T})\) で反転させます。「クラスタ」は Wolff 法で、同じ向きの隣を確率 \(1 - e^{-2/T}\) でつないだ塊をまとめて反転させます。臨界点の近くでは大きな塊がゆっくりしか動かないので、クラスタ更新の方がずっと速く平衡に達します。</p>
     </details>
     <details>
       <summary>ブロックスピン変換</summary>
-      <p>3×3 のブロックごとに、多い方の向きを新しい1つのスピンにします（9個なので同数はありません）。T &gt; T<sub>c</sub> では、相関長より大きく粗くすると、スピンはばらばらになり、無秩序の固定点（T = ∞）へ流れます。T &lt; T<sub>c</sub> では、少数派のゆらぎが多数決で消え、すべてそろった固定点（T = 0）へ流れます。T = T<sub>c</sub> だけは、どの段も同じような模様（あらゆる大きさの塊）が残ります。パーコレーションのくりこみと同じ構造です。</p>
+      <p>3×3 のブロックごとに、多い方の向きを新しい1つのスピンにします（9個なので同数はありません）。\(T &gt; T_c\) では、相関長より大きく粗くすると、スピンはばらばらになり、無秩序の固定点（\(T = \infty\)）へ流れます。\(T &lt; T_c\) では、少数派のゆらぎが多数決で消え、すべてそろった固定点（\(T = 0\)）へ流れます。\(T = T_c\) だけは、どの段も同じような模様（あらゆる大きさの塊）が残ります。パーコレーションのくりこみと同じ構造です。</p>
     </details>
     <details>
       <summary>1次元との違い</summary>
-      <p>1次元では、どんな温度でも粗くすると無秩序へ流れ、相転移はありませんでした。2次元では、そろった領域の境界（ドメイン壁）を作るエネルギーが境界の長さに比例して大きくなるので、低温では秩序が保たれ、その間に不安定な固定点 T<sub>c</sub> が現れます。</p>
+      <p>1次元では、どんな温度でも粗くすると無秩序へ流れ、相転移はありませんでした。2次元では、そろった領域の境界（ドメイン壁）を作るエネルギーが境界の長さに比例して大きくなるので、低温では秩序が保たれ、その間に不安定な固定点 \(T_c\) が現れます。</p>
     </details>
     <details>
       <summary>臨界指数</summary>
-      <p>2次元イジング模型は厳密に解けていて（Onsager, 1944）、T<sub>c</sub> = 2/ln(1+√2) ≈ 2.269、磁化は |m| ∝ (T<sub>c</sub> − T)<sup>β</sup>、β = 1/8、相関長は ξ ∝ |T − T<sub>c</sub>|<sup>−ν</sup>、ν = 1 です。パーコレーション（β = 5/36, ν = 4/3）とは別の普遍性クラスに属します。有限の格子なので、T<sub>c</sub> 付近では |m| は厳密解より大きめに出ます（有限サイズ効果）。</p>
+      <p>2次元イジング模型は厳密に解けていて（Onsager, 1944）、\[T_c = \frac{2}{\ln(1+\sqrt{2})} \approx 2.269\] \[|m| \propto (T_c - T)^{\beta},\quad \beta = \tfrac{1}{8}\] \[\xi \propto |T - T_c|^{-\nu},\quad \nu = 1\] です。パーコレーション（\(\beta = 5/36,\ \nu = 4/3\)）とは別の普遍性クラスに属します。有限の格子なので、\(T_c\) 付近では \(|m|\) は厳密解より大きめに出ます（有限サイズ効果）。</p>
     </details>
   </section>
  </div>

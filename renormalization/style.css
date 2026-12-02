@@ -168,3 +168,5 @@ h2 small { font-size: .75rem; font-weight: 400; color: var(--muted); margin-left
 .mini tr.on td:first-child { font-weight: 700; }
 .mini td.cur { background: var(--big); color: #fff; border-radius: 4px; } .mini td.cur small { color: rgba(255,255,255,.85); }
 .mini tr.truth td { color: var(--area); font-weight: 600; text-align: left; }
+
+.katex-display { margin: 0.6em 0; overflow-x: auto; overflow-y: hidden; }

@@ -8,19 +8,22 @@
 <link rel="stylesheet" href="../renormalization/style.css">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22%3E%3Crect width=%2216%22 height=%2216%22 rx=%223%22 fill=%22%237b5ea7%22/%3E%3C/svg%3E">
 <link rel="stylesheet" href="../shared/ising.css">
+<link rel="stylesheet" href="../shared/katex/katex.min.css">
+<script defer src="../shared/katex/katex.min.js"></script>
+<script defer src="../shared/katex/auto-render.min.js" onload="renderMathInElement(document.body, {delimiters: [{left: '\\[', right: '\\]', display: true}, {left: '\\(', right: '\\)', display: false}], throwOnError: false})"></script>
 </head>
 <body>
 <header>
   <a class="back" href="../">← percolation</a>
   <h1>1次元イジング模型</h1>
-  <p class="lead">一列に並んだスピン（↑ か ↓）が、隣どうし同じ向きをそろえようとする模型です。温度 <i>T</i> が高いほど向きはばらばらになります。1次元では、どんなに低い温度でも、十分遠くまで見ると向きはそろいません。</p>
+  <p class="lead">一列に並んだスピン（↑ か ↓）が、隣どうし同じ向きをそろえようとする模型です。温度 \(T\) が高いほど向きはばらばらになります。1次元では、どんなに低い温度でも、十分遠くまで見ると向きはそろいません。</p>
 </header>
 
 <main>
  <div class="col left">
   <section class="panel pbar">
     <div class="pline">
-      <label for="T">温度 <i>T</i></label>
+      <label for="T">温度 \(T\)</label>
       <output id="Tval">–</output>
     </div>
     <div class="slider-wrap"><input id="T" type="range" min="0" max="1" step="0.001"></div>
@@ -62,7 +65,7 @@
       </figure>
       <figure>
         <canvas id="flow" width="560" height="460"></canvas>
-        <figcaption>t = tanh(J/T) は1回間引くと t' = t² になります。t = 1（T = 0）以外はすべて t = 0（T = ∞、無秩序）へ流れます。● は今の鎖で測った、各段の隣どうしの相関です。</figcaption>
+        <figcaption>\(t = \tanh(J/T)\) は1回間引くと \(t' = t^2\) になります。\(t = 1\)（\(T = 0\)）以外はすべて \(t = 0\)（\(T = \infty\)、無秩序）へ流れます。● は今の鎖で測った、各段の隣どうしの相関です。</figcaption>
       </figure>
     </div>
   </section>
@@ -71,19 +74,19 @@
     <h2>しくみ</h2>
     <details open>
       <summary>模型と動かし方</summary>
-      <p>エネルギーは E = −J Σ s<sub>i</sub>s<sub>i+1</sub> − h Σ s<sub>i</sub>（s = ±1、J = 1）。熱浴法で、ランダムに選んだスピンを、両隣と磁場から決まる確率 1/(1 + e<sup>−2(s<sub>i−1</sub>+s<sub>i+1</sub>+h)/T</sup>) で ↑ にします。時空図の縞の幅が、同じ向きにそろった領域（ドメイン）の大きさです。</p>
+      <p>エネルギーは \[E = -J\sum_i s_i s_{i+1} - h\sum_i s_i\] です（\(s_i = \pm 1\)、\(J = 1\)）。熱浴法で、ランダムに選んだスピンを、両隣と磁場から決まる確率 \[P(s_i = +1) = \frac{1}{1 + e^{-2(s_{i-1} + s_{i+1} + h)/T}}\] で ↑ にします。時空図の縞の幅が、同じ向きにそろった領域（ドメイン）の大きさです。</p>
     </details>
     <details>
-      <summary>くりこみ：t' = t²</summary>
-      <p>1つおきのスピンについて和をとって消すと、残ったスピンの間には新しい結合 K' がはたらき、t = tanh K（K = J/T）とおくと t' = t² になります。相関長 ξ = −1/ln t は、1回間引くごとにちょうど半分（ξ' = ξ/2）になり、長さを半分にしたことと合っています。隣どうしの相関は ⟨s<sub>i</sub>s<sub>i+1</sub>⟩ = t なので、k 回間引いた鎖では t<sup>2<sup>k</sup></sup> になります。</p>
+      <summary>くりこみ：\(t' = t^2\)</summary>
+      <p>1つおきのスピンについて和をとって消すと、残ったスピンの間には新しい結合 \(K'\) がはたらき、\(t = \tanh K\)（\(K = J/T\)）とおくと \[t' = t^2\] になります。相関長 \(\xi = -1/\ln t\) は、1回間引くごとにちょうど半分（\(\xi' = \xi/2\)）になり、長さを半分にしたことと合っています。隣どうしの相関は \(\langle s_i s_{i+1} \rangle = t\) なので、\(k\) 回間引いた鎖では \(t^{2^k}\) になります。</p>
     </details>
     <details>
       <summary>なぜ相転移がないのか</summary>
-      <p>写像 t' = t² の固定点は t = 0 と t = 1 だけで、0 &lt; t &lt; 1 はすべて 0 へ流れます。つまり、どんなに低い温度でも、十分粗く見ると無秩序の固定点にたどり着きます。2次元パーコレーションや2次元イジング模型には、その間に不安定な固定点（臨界点）があるのに対し、1次元にはそれがありません。直感的には、1次元ではドメインの壁を1枚作るエネルギーが有限（2J）なのに対し、壁の置き場所は鎖の長さだけあるので、エントロピーが必ず勝ちます。</p>
+      <p>写像 \(t' = t^2\) の固定点は \(t = 0\) と \(t = 1\) だけで、\(0 &lt; t &lt; 1\) はすべて 0 へ流れます。つまり、どんなに低い温度でも、十分粗く見ると無秩序の固定点にたどり着きます。2次元パーコレーションや2次元イジング模型には、その間に不安定な固定点（臨界点）があるのに対し、1次元にはそれがありません。直感的には、1次元ではドメインの壁を1枚作るエネルギーが有限（\(2J\)）なのに対し、壁の置き場所は鎖の長さだけあるので、エントロピーが必ず勝ちます。</p>
     </details>
     <details>
       <summary>温度ゼロに近づくと</summary>
-      <p>T → 0 で t → 1 となり、相関長は ξ ≈ e<sup>2J/T</sup>/2 と指数関数的に長くなります。T = 0 は臨界点の役割をしていて、そこからのずれは指数関数的にしか効きません。T を 0.5 くらいまで下げると、時空図のドメインがとても長く、ゆっくり動くのが見えます。</p>
+      <p>\(T \to 0\) で \(t \to 1\) となり、相関長は \[\xi \approx \tfrac{1}{2} e^{2J/T}\] と指数関数的に長くなります。\(T = 0\) は臨界点の役割をしていて、そこからのずれは指数関数的にしか効きません。T を 0.5 くらいまで下げると、時空図のドメインがとても長く、ゆっくり動くのが見えます。</p>
     </details>
   </section>
  </div>
