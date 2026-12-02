@@ -12,10 +12,18 @@ const PREFS = ["北海道", "青森県", "岩手県", "宮城県", "秋田県", 
 const $ = (id) => document.getElementById(id);
 const SVGNS = "http://www.w3.org/2000/svg";
 
-let D, N, adj, pref, comp, paths = [], cls = [];
+let D, N, adj, pref, comp, coast, paths = [], cls = [];
+let inA, inB;                         // つなぐ2つの端（県 or 本州の岸）に属するか
 let order, pos, firstN;
 let parent, size, flag;
-const st = { p: 0.3, model: "indep", param: 10, A: 15, B: 22 };   // 初期設定は本州横断（新潟↔静岡）
+const st = { p: 0.3, model: "indep", param: 10, A: "2", B: "35" };   // 初期設定は本州縦断（青森↔山口）
+// 端の選び方: 県コード（"1"〜"47"）か、本州の岸 "JS"（日本海側）/ "PS"（太平洋・瀬戸内海側）
+const ENDS = { JS: "日本海側の岸（本州）", PS: "太平洋・瀬戸内海側の岸（本州）" };
+const endName = (s) => ENDS[s] || PREFS[+s - 1];
+const inEnd = (i, s) => s === "JS" ? coast[i] === 1 : s === "PS" ? coast[i] === 2 : pref[i] === +s;
+function setEnds() {
+  for (let i = 0; i < N; i++) { inA[i] = inEnd(i, st.A) ? 1 : 0; inB[i] = inEnd(i, st.B) ? 1 : 0; }
+}
 
 // ------------------------------------------------------------ 乱数
 let seed = (Date.now() ^ (Math.random() * 2 ** 32)) >>> 0;
@@ -43,7 +51,7 @@ function union(a, b) {
   parent[b] = a; size[a] += size[b]; flag[a] |= flag[b];
   return a;
 }
-const endFlag = (i) => (pref[i] === st.A ? 1 : 0) | (pref[i] === st.B ? 2 : 0);
+const endFlag = (i) => inA[i] | (inB[i] << 1);
 
 // ------------------------------------------------------------ 塗る順番
 function genOrder(model, param, out) {
@@ -104,19 +112,19 @@ function render() {
   }
   for (let i = 0; i < N; i++) {
     let c;
-    if (pos[i] >= n) c = (pref[i] === st.A || pref[i] === st.B) ? "a" : "e";
+    if (pos[i] >= n) c = (inA[i] || inB[i]) ? "a" : "e";
     else {
       const r = find(i);
       c = r === spanRoot ? "s" : r === big ? "b" : "o";
     }
-    if (pref[i] === st.A || pref[i] === st.B) c += " end";
+    if (inA[i] || inB[i]) c += " end";
     if (cls[i] !== c) { paths[i].setAttribute("class", c); cls[i] = c; }
   }
   $("pval").textContent = st.p.toFixed(3);
   $("s-n").textContent = `${n} / ${N}`;
   $("s-max").textContent = `${bigSize}（${(100 * bigSize / N).toFixed(1)}%）`;
   const s = $("status");
-  const nameA = PREFS[st.A - 1], nameB = PREFS[st.B - 1];
+  const nameA = endName(st.A), nameB = endName(st.B);
   if (!sameLand()) {
     s.className = "status"; s.textContent = `${nameA}と${nameB}は陸続きではないので、繋がりません`;
   } else if (spanRoot >= 0) {
@@ -128,7 +136,7 @@ function render() {
 
 function sameLand() {
   const ca = new Set(), cb = new Set();
-  for (let i = 0; i < N; i++) { if (pref[i] === st.A) ca.add(comp[i]); if (pref[i] === st.B) cb.add(comp[i]); }
+  for (let i = 0; i < N; i++) { if (inA[i]) ca.add(comp[i]); if (inB[i]) cb.add(comp[i]); }
   for (const c of ca) if (cb.has(c)) return true;
   return st.A === st.B;
 }
@@ -192,7 +200,7 @@ function estimate() {
 
 function showEstimate(ns) {
   $("est-panel").hidden = false;
-  const nameA = PREFS[st.A - 1], nameB = PREFS[st.B - 1];
+  const nameA = endName(st.A), nameB = endName(st.B);
   const model = { indep: "独立", traveler: `旅行者（ℓ=${st.param}）`, field: `なめらかな場（t=${st.param}）` }[st.model];
   const ok = ns.filter((n) => n <= N).map((n) => n / N).sort((a, b) => a - b);
   if (!ok.length) { $("est-text").textContent = `${nameA}と${nameB}は陸続きではないので、どの p でも繋がりません。`; return; }
@@ -285,18 +293,22 @@ function buildMap() {
 function buildControls() {
   for (const id of ["prefA", "prefB"]) {
     const sel = $(id);
-    PREFS.forEach((name, k) => sel.add(new Option(name, k + 1)));
+    const g1 = document.createElement("optgroup"); g1.label = "本州の岸";
+    for (const [v, name] of Object.entries(ENDS)) g1.appendChild(new Option(name, v));
+    const g2 = document.createElement("optgroup"); g2.label = "都道府県";
+    PREFS.forEach((name, k) => g2.appendChild(new Option(name, String(k + 1))));
+    sel.append(g1, g2);
   }
   $("prefA").value = st.A; $("prefB").value = st.B;
   $("p").value = st.p;
   $("p").addEventListener("input", (e) => { st.p = +e.target.value; render(); });
   const onPref = () => {
-    st.A = +$("prefA").value; st.B = +$("prefB").value;
+    st.A = $("prefA").value; st.B = $("prefB").value; setEnds();
     firstN = firstCrossing(order); updateMark(); render(); markPreset();
   };
   // 横断・縦断のプリセット（どちら向きに選んでも点灯）
   const markPreset = () => document.querySelectorAll(".preset").forEach((b) => {
-    const a = +b.dataset.a, c = +b.dataset.b;
+    const a = b.dataset.a, c = b.dataset.b;
     b.classList.toggle("on", (st.A === a && st.B === c) || (st.A === c && st.B === a));
   });
   document.querySelectorAll(".preset").forEach((b) => b.addEventListener("click", () => {
@@ -328,6 +340,7 @@ fetch("data/japan.json").then((r) => r.json()).then((data) => {
   comp = components();
   order = new Int32Array(N); pos = new Int32Array(N);
   parent = new Int32Array(N); size = new Int32Array(N); flag = new Uint8Array(N);
+  coast = D.coast; inA = new Uint8Array(N); inB = new Uint8Array(N); setEnds();
   buildMap(); buildControls(); resample();
 }).catch((e) => {
   $("status").textContent = "データの読み込みに失敗しました: " + e;

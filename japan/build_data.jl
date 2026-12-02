@@ -58,7 +58,39 @@ fine = Dict{String,String}(); addpaths!(fine, topo)
 for c in lost; haskey(fine, c) && (paths[c] = fine[c]); end
 miss = count(c -> !haskey(paths, c), g.codes)
 println("市区町村 $(nv(g)), 形のないもの $miss")
-out = Dict(
+# ---- 本州の岸の区分: 1 = 日本海側, 2 = 太平洋・瀬戸内海側, 0 = それ以外
+#   外縁（1つの区域にしか属さない境界線）を持つ本州の市区町村を岸とみなし、県で振り分ける。
+#   両端の青森県・山口県は「縦断」の端なので岸には含めない。兵庫県は北部が日本海、南部が瀬戸内海。
+detail = JSON.parsefile(joinpath(T, "s0010/N03-21_210101_designated_city.json"))
+dsx, dsy = detail["transform"]["scale"]; dtx, dty = detail["transform"]["translate"]
+darcs = map(detail["arcs"]) do a
+    x = 0; y = 0
+    [(x += p[1]; y += p[2]; (x * dsx + dtx, y * dsy + dty)) for p in a]
+end
+idx = Dict(c => i for (i, c) in enumerate(g.codes))
+owner = Dict{Int,Set{Int}}()
+own!(i, a::Integer) = push!(get!(owner, a >= 0 ? a : ~a, Set{Int}()), i)
+own!(i, a::AbstractVector) = foreach(x -> own!(i, x), a)
+for gm in first(values(detail["objects"]))["geometries"]
+    c = gm["properties"]["N03_007"]; (c === nothing || !haskey(gm, "arcs")) && continue
+    own!(idx[c], gm["arcs"])
+end
+lat = zeros(nv(g)); npt = zeros(nv(g)); coastal = falses(nv(g))
+for (k, s) in owner
+    length(s) == 1 && (coastal[first(s)] = true)
+    for i in s, p in darcs[k+1]; lat[i] += p[2]; npt[i] += 1; end
+end
+lat ./= max.(npt, 1)
+const JSEA = Set(["05", "06", "15", "16", "17", "18", "26", "31", "32"])
+const PAC = Set(["03", "04", "07", "08", "11", "12", "13", "14", "22", "23", "24", "27", "30", "33", "34"])
+coast = map(1:nv(g)) do i
+    (comp[i] == honshu && coastal[i]) || return 0
+    pc = g.codes[i][1:2]
+    pc in JSEA ? 1 : pc in PAC ? 2 : pc == "28" ? (lat[i] > 35.15 ? 1 : 2) : 0
+end
+println("本州の岸: 日本海側 ", count(==(1), coast), ", 太平洋・瀬戸内海側 ", count(==(2), coast))
+
+out = Dict("coast" => coast,
     "source" => "国土数値情報（行政区域）N03 2021年1月1日時点 / smartnews-smri/japan-topography",
     "width" => 1000, "height" => ceil(Int, (LAT1 - 24.0) * S),
     "codes" => g.codes, "names" => g.names,
