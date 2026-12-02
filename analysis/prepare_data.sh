@@ -27,3 +27,5 @@ PY
 for f in gemeinden verwaltungsgemeinschaften kreise; do
   npx --yes mapshaper -i de/${f}_land.geojson -o format=topojson de/${f}.topo.json
 done
+# ドイツ版のページ用に、市町村の形を簡略化した版も作る
+npx --yes mapshaper -i de/gemeinden_land.geojson -simplify 3% keep-shapes -o format=topojson quantization=100000 de/gemeinden_s3.topo.json

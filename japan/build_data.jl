@@ -131,12 +131,35 @@ for (k, s) in lpref
     for p in pts[2:end]; print(border, "L", round(p[1], digits=1), " ", round(p[2], digits=1)); end
 end
 
-out = Dict("coast" => coast, "prefBorder" => String(take!(border)), "area" => round.(area, digits=2),
+# ---- 共通の地図パーコレーション（shared/map-percolation.js）が読む形式
+const PREFS = ["北海道", "青森県", "岩手県", "宮城県", "秋田県", "山形県", "福島県", "茨城県", "栃木県",
+    "群馬県", "埼玉県", "千葉県", "東京都", "神奈川県", "新潟県", "富山県", "石川県", "福井県", "山梨県",
+    "長野県", "岐阜県", "静岡県", "愛知県", "三重県", "滋賀県", "京都府", "大阪府", "兵庫県", "奈良県",
+    "和歌山県", "鳥取県", "島根県", "岡山県", "広島県", "山口県", "徳島県", "香川県", "愛媛県", "高知県",
+    "福岡県", "佐賀県", "長崎県", "熊本県", "大分県", "宮崎県", "鹿児島県", "沖縄県"]
+pref0 = [parse(Int, c[1:2]) - 1 for c in g.codes]                   # 0 始まりの県番号
+prefBorder = String(take!(border))
+# 表示範囲（経度・緯度の範囲 → 画面座標）
+viewbox(lo0, la0, lo1, la1) = (x0 = (lo0 - LON0) * K * S; y0 = (LAT1 - la1) * S;
+    round.([x0, y0, (lo1 - LON0) * K * S - x0, (LAT1 - la0) * S - y0], digits=1))
+out = Dict(
     "source" => "国土数値情報（行政区域）N03 2021年1月1日時点 / smartnews-smri/japan-topography",
     "width" => 1000, "height" => ceil(Int, (LAT1 - 24.0) * S),
+    "unitName" => "市区町村", "unitShort" => "区域",
     "codes" => g.codes, "names" => g.names,
-    "honshu" => [comp[i] == honshu for i in 1:nv(g)],
     "adj" => [Int.(a) .- 1 for a in g.adj],                     # 0 始まり
-    "paths" => [get(paths, c, "") for c in g.codes])
+    "paths" => [get(paths, c, "") for c in g.codes],
+    "area" => round.(area, digits=2),
+    "regions" => Dict("label" => "都道府県", "names" => PREFS, "of" => pref0),
+    "regionBorder" => prefBorder,
+    "units" => [Dict("key" => "pref", "label" => "都道府県", "names" => PREFS, "of" => pref0, "border" => "")],
+    "endsLabel" => "本州の岸",
+    "ends" => [Dict("key" => "JS", "name" => "日本海側の岸（本州）", "members" => findall(==(1), coast) .- 1),
+               Dict("key" => "PS", "name" => "太平洋・瀬戸内海側の岸（本州）", "members" => findall(==(2), coast) .- 1)],
+    "presets" => [Dict("label" => "本州横断", "sub" => "日本海側 ↔ 太平洋側", "a" => "JS", "b" => "PS"),
+                  Dict("label" => "本州縦断", "sub" => "青森県 ↔ 山口県", "a" => "r1", "b" => "r34")],
+    "views" => [Dict("key" => "all", "label" => "全国", "box" => [0, 0, 1000, ceil(Int, (LAT1 - 24.0) * S)]),
+                Dict("key" => "east", "label" => "東日本", "box" => viewbox(135.3, 34.2, 142.3, 41.6)),
+                Dict("key" => "west", "label" => "西日本", "box" => viewbox(129.3, 30.9, 137.6, 36.7))])
 open(joinpath(@__DIR__, "data/japan.json"), "w") do io; JSON.json(io, out); end
 println("書き出し: data/japan.json  ", round(filesize(joinpath(@__DIR__, "data/japan.json")) / 1e6, digits=2), " MB")

@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ドイツの市町村パーコレーション</title>
+<meta name="description" content="ドイツの市町村をサイトとするパーコレーションのシミュレーション。占有確率 p を動かして、海岸と国境が繋がる瞬間を見る。">
+<link rel="stylesheet" href="../shared/map.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22%3E%3Crect width=%2216%22 height=%2216%22 rx=%223%22 fill=%22%23e0482c%22/%3E%3C/svg%3E">
+</head>
+<body data-src="data/germany.json">
+<header>
+  <a class="back" href="../">← percolation</a>
+  <h1>ドイツの市町村パーコレーション</h1>
+  <p class="lead">ドイツの約1.1万の市町村を確率 <i>p</i> で塗り、塗られた市町村だけで2つの場所が陸続きで繋がったら「パーコレーション」です。</p>
+</header>
+
+<main>
+ <div class="col left">
+  <!-- いつも使うもの: p, 状態, 引き直し -->
+  <section class="panel pbar">
+    <div class="pline">
+      <label for="p">占有確率 <i>p</i></label>
+      <output id="pval">0.000</output>
+    </div>
+    <div class="slider-wrap">
+      <input id="p" type="range" min="0" max="1" step="0.001" value="0.3">
+      <div id="pc-mark" class="pc-mark" title="このサンプルで初めて繋がる p"></div>
+      <div id="area-mark" class="area-mark" title="このサンプルで面積が半分を超える p"></div>
+    </div>
+    <div class="actions">
+      <button id="resample" type="button" class="primary">↻ 乱数を引き直す</button>
+      <button id="sweep" type="button">▶ 0→1 を再生</button>
+    </div>
+    <div id="status" class="status">まだ繋がっていません</div>
+    <dl class="stats">
+      <div><dt id="s-n-label">塗られた区域</dt><dd id="s-n">–</dd></div>
+      <div id="s-area-box"><dt>塗られた面積</dt><dd id="s-area">–</dd></div>
+      <div><dt>最大クラスタ</dt><dd id="s-max">–</dd></div>
+      <div class="wide"><dt><span class="key span"></span>繋がる p</dt><dd id="s-pc">–</dd></div>
+      <div class="wide"><dt><span class="key area"></span>面積が半分を超える p</dt><dd id="s-pa">–</dd></div>
+    </dl>
+  </section>
+
+  <!-- 設定 -->
+  <section class="panel options">
+    <h2>つなぐ場所</h2>
+    <div class="presets" id="presets"></div>
+    <div class="row prefs">
+      <select id="prefA" aria-label="つなぐ場所1"></select>
+      <span class="arrow">↔</span>
+      <select id="prefB" aria-label="つなぐ場所2"></select>
+    </div>
+
+    <h2>モデル</h2>
+    <div class="grid2">
+      <label>単位
+        <select id="unit"></select>
+      </label>
+      <label>塗り方
+        <select id="model">
+          <option value="indep">独立</option>
+          <option value="traveler">旅行者</option>
+          <option value="field">天気（雨雲）</option>
+        </select>
+      </label>
+      <label id="param-wrap" class="span2" hidden><span><span id="param-label">旅の長さ ℓ</span> = <output id="param-val">10</output></span>
+        <input id="param" type="range" min="1" max="100" step="1" value="10">
+      </label>
+    </div>
+
+    <h2>推定</h2>
+    <button id="estimate" type="button" class="full">p<sub>c</sub> を推定</button>
+  </section>
+ </div>
+
+ <div class="col right">
+  <section class="mapbox">
+    <div class="view" role="group" aria-label="表示範囲" id="views"></div>
+    <div class="loading" id="loading">地図を読み込み中…</div>
+    <svg id="map" role="img" aria-label="日本の市区町村地図"></svg>
+    <div id="tip" class="tip" hidden></div>
+    <ul class="legend">
+      <li><span class="sw empty"></span>塗られていない</li>
+      <li><span class="sw occ"></span>塗られた</li>
+      <li><span class="sw big"></span>最大クラスタ</li>
+      <li><span class="sw span"></span>2つの場所をつなぐクラスタ</li>
+      <li><span class="sw end"></span>つなぐ場所（未塗り）</li>
+    </ul>
+  </section>
+
+  <section class="panel" id="est-panel" hidden>
+    <h2>推定結果</h2>
+    <p id="est-text"></p>
+    <canvas id="est-canvas" width="640" height="260"></canvas>
+    <p class="note">赤：初めて繋がった p の分布（棒）と、その p までに繋がっている確率 R(p)（線）。R(p) = 1/2 となる p が p<sub>c</sub> の推定値。緑：面積が半分を超えた p の分布。</p>
+  </section>
+
+  <section class="panel about">
+    <h2>しくみ</h2>
+    <details open>
+      <summary>ルール</summary>
+      <p>境界線を共有する市町村（Gemeinde）どうしが隣り合います（海や湖を挟むと繋がりません）。各市町村に 0〜1 の乱数を割り当て、乱数が <i>p</i> より小さい市町村を塗ります。乱数は固定したまま <i>p</i> だけを動かすので、同じサンプルが連続的に変わります。</p>
+    </details>
+    <details>
+      <summary>なぜ p<sub>c</sub> = 1/2？</summary>
+      <p>ドイツの市町村の地図でも、境界点の99.0%が3つの市町村の接点なので、隣接グラフはほぼ三角形分割です（平均で6つの市町村と隣接）。三角形分割では、無限に大きな系の臨界確率は <b>p<sub>c</sub> = 1/2</b> になります（三角格子と同じ）。</p>
+    </details>
+    <details>
+      <summary>本州との違い：ほぼ正方形の国</summary>
+      <p>ドイツはほぼ正方形なので、南北縦断（約 0.51）も東西横断（約 0.48）も 1/2 に近くなります。細長い本州（横断 0.28、縦断 0.72）とは対照的です。境界を4つに分けた三角形分割では「塗られた区域で東西に繋がる」と「塗られていない区域で南北に繋がる」のどちらか一方だけが起きるので、2つの値はいつも 1/2 を挟んで対称になり、形が正方形に近いほど 1/2 に寄ります。</p>
+    </details>
+    <details>
+      <summary>塗り方</summary>
+      <dl class="defs">
+        <dt>独立</dt><dd>各市町村が互いに独立に確率 <i>p</i> で塗られる普通のパーコレーション。</dd>
+        <dt>旅行者</dt><dd>ランダムな市町村から隣へ ℓ 歩移動する旅を繰り返し、初めて訪れた順に、先頭から割合 <i>p</i> を塗ります。塗られた市町村は旅の道筋に沿って繋がりますが、塗られていない側にはそういう繋がりがない（非対称）ので、どちらの方向にも小さな <i>p</i> で繋がります。</dd>
+        <dt>天気（雨雲）</dt><dd>雨の強さは場所によってなめらかに変わります（乱数を隣どうしで t 回平均した場。t が大きいほど雨雲が大きい）。雨の強い市町村から順に割合 <i>p</i> を「雨」とします。雨と晴れを入れ替えても同じ確率分布（対称）なので、無限に大きな系では p<sub>c</sub> = 1/2 のままです。</dd>
+      </dl>
+      <p>違いは南北と東西の p<sub>c</sub> の和に出ます。対称なら和は 1 のままで、非対称だと 1 からずれます。</p>
+      <table class="mini">
+        <tr><th></th><th>南北縦断</th><th>東西横断</th><th>和</th></tr>
+        <tr><td>独立</td><td>0.51</td><td>0.48</td><td>1.00</td></tr>
+        <tr><td>天気 t=10</td><td>0.53</td><td>0.47</td><td>1.00</td></tr>
+        <tr><td>旅行者 ℓ=10</td><td>0.41</td><td>0.36</td><td>0.77</td></tr>
+      </table>
+    </details>
+    <details>
+      <summary>単位と粗視化</summary>
+      <p>郡（Kreis, 401）と州（Land, 16）を単位に選べます。「直接塗る」はそのまとまりをサイトにし、「粗視化」は市町村のサンプルから、まとまりの中の塗られた面積が半分を超えたものを塗ります（実空間くりこみの多数決ルール）。</p>
+      <table class="mini">
+        <tr><th></th><th>南北縦断</th><th>東西横断</th></tr>
+        <tr><td>市町村（10,997）</td><td>0.51</td><td>0.48</td></tr>
+        <tr><td>郡を直接</td><td>0.54</td><td>0.46</td></tr>
+        <tr><td>郡に粗視化</td><td>0.51</td><td>0.49</td></tr>
+        <tr><td>州を直接</td><td>0.60</td><td>0.42</td></tr>
+        <tr><td>州に粗視化</td><td>0.50</td><td>0.49</td></tr>
+      </table>
+      <p>州は16個しかないので直接塗ると 1/2 から大きくずれますが、市町村から粗視化すると 1/2 付近のままです。粗くしても臨界点の位置が保たれる、というくりこみの性質がよく見えます。</p>
+    </details>
+    <details>
+      <summary>面積</summary>
+      <p>市町村の面積は、北海の小島（0.1 km²）からベルリン（893 km²）まで大きく違います。面積の小さい方から半分の市町村を合わせても、ドイツ全体の13.9%にしかなりません。「面積が半分を超える p」は、塗られた面積が全体（約35.7万 km²）の半分を超える瞬間です。</p>
+    </details>
+    <details>
+      <summary>データ</summary>
+      <p>ドイツ連邦地図測地庁（BKG）の行政区域 VG250（2021年1月1日時点）の市町村境界を、npm の <a href="https://www.npmjs.com/package/german-administrative-areas">german-administrative-areas</a> 経由で使い、陸地部分（GF=4）だけを取り出しています。市町村に属さない地域（gemeindefreie Gebiete）も1区域として含みます。北の海岸・東西南の国境は、本土の外周を一周たどり、角の市町村（ブンデ、ユッカーミュンデ、パッサウ、ヴァイル・アム・ライン）で4つに区切ったものです。島の市町村は本土と陸続きではありません。</p>
+    </details>
+  </section>
+ </div>
+</main>
+<script src="../shared/map-percolation.js"></script>
+</body>
+</html>

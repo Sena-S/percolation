@@ -138,3 +138,12 @@ button.full { width: 100%; padding: 9px; }
 .mini { border-collapse: collapse; font-size: .85rem; margin: 6px 0; font-variant-numeric: tabular-nums; }
 .mini th, .mini td { padding: 2px 10px; border-bottom: 1px solid var(--line); text-align: right; }
 .mini td:first-child, .mini th:first-child { text-align: left; }
+
+/* ---- 共通化で追加 ---- */
+#map path.border.unit { stroke: var(--ink); stroke-width: .9; opacity: .55; }
+.loading { position: absolute; inset: 0; display: grid; place-items: center; color: var(--muted); font-size: .9rem; }
+.preset .pc { font-variant-numeric: tabular-nums; }
+/* 粗視化・まとまり単位のときは、区域の継ぎ目が見えないように塗りと同じ色で縁取る */
+#map.coarse path.e { stroke: var(--empty); stroke-width: .4; } #map.coarse path.o { stroke: var(--occ); stroke-width: .4; }
+#map.coarse path.b { stroke: var(--big); stroke-width: .4; } #map.coarse path.s { stroke: var(--span); stroke-width: .4; }
+#map.coarse path.a { stroke: var(--end); stroke-width: .4; }
