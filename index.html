@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>percolation</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22%3E%3Crect width=%2216%22 height=%2216%22 rx=%223%22 fill=%22%23e0482c%22/%3E%3C/svg%3E">
+<style>
+  :root { --bg:#f6f3ee; --ink:#1f2328; --muted:#6b6f76; --line:#d9d3c8; --panel:#fffdf9; --accent:#e0482c; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#15171a; --ink:#e9e6e1; --muted:#9a9ea6; --line:#2c3036; --panel:#1c1f23; --accent:#ff6a4a; } }
+  body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.7 "Hiragino Sans","Noto Sans JP",system-ui,sans-serif; }
+  main { max-width:760px; margin:0 auto; padding:32px 16px 48px; }
+  h1 { font-size:1.8rem; margin:0 0 4px; }
+  .lead { color:var(--muted); margin:0 0 24px; }
+  a.card { display:block; background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:16px; margin:0 0 12px; color:inherit; text-decoration:none; }
+  a.card:hover { border-color:var(--accent); }
+  .card h2 { font-size:1.1rem; margin:0 0 4px; } .card p { margin:0; color:var(--muted); font-size:.9rem; }
+  .tag { display:inline-block; font-size:.72rem; border:1px solid var(--line); border-radius:999px; padding:0 8px; margin-right:4px; color:var(--muted); }
+</style>
+</head>
+<body>
+<main>
+  <h1>percolation</h1>
+  <p class="lead">パーコレーションのシミュレーションと解析のあつまり。</p>
+  <a class="card" href="japan/">
+    <h2>市区町村パーコレーション</h2>
+    <p>日本の市区町村を確率 p で塗り、2つの県が陸続きで繋がる瞬間を見る。独立・旅行者・なめらかな場の3つの塗り方と、p_c の推定つき。</p>
+    <p><span class="tag">シミュレーション</span><span class="tag">日本</span></p>
+  </a>
+  <a class="card" href="https://github.com/Sena-S/percolation/tree/main/analysis">
+    <h2>行政区域グラフの解析（Julia）</h2>
+    <p>日本・ドイツ・米国の行政区域の隣接グラフでの p_c、相関のあるパーコレーション、都道府県へのくりこみ、臨界指数、Cardy の公式との比較、訪問割合と面積割合。</p>
+    <p><span class="tag">解析コード</span><span class="tag">日本・ドイツ・米国</span></p>
+  </a>
+</main>
+</body>
+</html>
