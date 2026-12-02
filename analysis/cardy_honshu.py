@@ -147,8 +147,8 @@ def discrete(c, M):
     return crossprob(RI, RJ, len(honshu), A, C, M), len(A), len(C)
 
 # ---- 対照実験: 同じ本州の形の中に一様ランダムな母点を置いたボロノイ分割（格子上で作る）
-def voronoi_graph(m):
-    seeds = ids[rng.choice(N, m, replace=False)] + rng.random((m, 2)) - 0.5
+def voronoi_graph(m, seeds=None):
+    if seeds is None: seeds = ids[rng.choice(N, m, replace=False)] + rng.random((m, 2)) - 0.5
     _, own = cKDTree(seeds).query(ids.astype(float))     # 各格子点の領域
     a = own[ea]; b = own[eb]; d = a != b
     # 隣接はドロネー三角形分割の辺から取る（双対のボロノイ辺 = 外心どうしを結ぶ線分のどこかが本州の内側にあれば隣）。
