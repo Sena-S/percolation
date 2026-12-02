@@ -1,4 +1,6 @@
-# 本州横断（日本海側の岸 ↔ 太平洋・瀬戸内海側の岸）の p_c と、縦断（青森↔山口）との自己整合性
+# 本州横断（日本海側の岸 ↔ 太平洋・瀬戸内海側の岸）の p_c と、縦断（青森↔山口）との対称性
+#   三角形分割なら R_横断(p) = 1 − R_縦断(1−p)。p = 1/2 での和が 1 になるかを確かめる
+#   （1つ1つのサンプルで「片方だけが起きる」かは japan/ のページと同じ判定で別に数えた: p=0.3 で約1.7%が例外）
 # 実行: julia -t auto analysis/honshu_crossing.jl
 include(joinpath(@__DIR__, "percolation_japan.jl"))
 const P = joinpath(@__DIR__, "data/japan-topography/data/municipality/topojson/s0010/N03-21_210101_designated_city.json")
