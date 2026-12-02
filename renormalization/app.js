@@ -7,12 +7,15 @@
 "use strict";
 
 const $ = (id) => document.getElementById(id);
-const PC = { square: 0.592746, tri: 0.5 };                 // 本当の臨界確率（サイトパーコレーション）
+const PC = { square: 0.592746, tri: 0.5, honey: 0.697043 };                 // 本当の臨界確率（サイトパーコレーション）
 const L0 = { 2: 256, 3: 243, 4: 256 };                     // 元の格子の一辺 = b^k
 const NB = {                                               // 近傍（三角格子はレンガ積みの斜め2つを足す）
   square: [[1, 0], [-1, 0], [0, 1], [0, -1]],
   tri: [[1, 0], [-1, 0], [0, 1], [0, -1], [1, -1], [-1, 1]],
 };
+// ハニカム格子はレンガ積みで表す: 左右2つと、上か下のどちらか1つ（x+y の偶奇で交互）の3近傍
+const HONEY_EVEN = [[1, 0], [-1, 0], [0, 1]], HONEY_ODD = [[1, 0], [-1, 0], [0, -1]];
+const nbAt = (lattice, x, y) => lattice === "honey" ? (((x + y) & 1) ? HONEY_ODD : HONEY_EVEN) : NB[lattice];
 const RULE_NOTE = {
   majority: "ブロック内の過半数が占有なら占有（ちょうど半分ならランダム）。",
   vertical: "ブロックの上端から下端まで、占有サイトだけで繋がっていれば占有。",
@@ -39,7 +42,7 @@ function rand() {
 // ------------------------------------------------------------ ブロック内の貫通判定
 // cells(i) が占有かを返す関数で、b×b ブロックの上下・左右の貫通を調べる
 const bfsBuf = { seen: new Uint8Array(16), stack: new Int32Array(16) };
-function spans(b, occ, vertical, nb) {
+function spans(b, occ, vertical, lattice, par = 0) {
   const n = b * b, seen = bfsBuf.seen, stack = bfsBuf.stack;
   seen.fill(0, 0, n);
   let sp = 0;
@@ -50,7 +53,7 @@ function spans(b, occ, vertical, nb) {
   while (sp) {
     const i = stack[--sp], x = i % b, y = (i / b) | 0;
     if ((vertical ? y : x) === b - 1) return true;
-    for (const [dx, dy] of nb) {
+    for (const [dx, dy] of nbAt(lattice, x + par, y)) {
       const X = x + dx, Y = y + dy;
       if (X < 0 || X >= b || Y < 0 || Y >= b) continue;
       const j = Y * b + X;
@@ -70,13 +73,12 @@ function counts(lattice, rule, b) {
   if (rule === "majority") {
     for (let k = 0; k <= n; k++) Nk[k] = 2 * k > n ? binom(n, k) : 2 * k === n ? binom(n, k) / 2 : 0;
   } else {
-    const nb = NB[lattice];
-    for (let m = 0; m < (1 << n); m++) {
+    for (let m = 0; m < (1 << n); m++) {          // ハニカムでも上下反転で偶奇が入れ替わるだけなので、偶数の位置で数えればよい
       const occ = (i) => (m >> i) & 1;
-      const v = spans(b, occ, true, nb);
+      const v = spans(b, occ, true, lattice);
       const ok = rule === "vertical" ? v
-        : rule === "either" ? (v || spans(b, occ, false, nb))
-        : (v && spans(b, occ, false, nb));
+        : rule === "either" ? (v || spans(b, occ, false, lattice))
+        : (v && spans(b, occ, false, lattice));
       if (ok) { let k = 0; for (let i = 0; i < n; i++) k += (m >> i) & 1; Nk[k]++; }
     }
   }
@@ -93,18 +95,18 @@ function fixedPoint(Nk) {
 
 // ------------------------------------------------------------ 粗視化
 function coarsen(fine, coarse) {
-  const b = st.b, Lf = fine.L, Lc = coarse.L, nb = NB[st.lattice], n = b * b;
+  const b = st.b, Lf = fine.L, Lc = coarse.L, lat = st.lattice, n = b * b;
   const occF = fine.occ;
   for (let Y = 0; Y < Lc; Y++) for (let X = 0; X < Lc; X++) {
-    const x0 = X * b, y0 = Y * b;
+    const x0 = X * b, y0 = Y * b, par = (x0 + y0) & 1;
     const occ = (i) => occF[(y0 + ((i / b) | 0)) * Lf + x0 + (i % b)];
     let o;
     if (st.rule === "majority") {
       let c = 0; for (let i = 0; i < n; i++) c += occ(i);
       o = 2 * c > n ? 1 : 2 * c === n ? (coarse.tie[Y * Lc + X] < 0.5 ? 1 : 0) : 0;
     } else {
-      const v = spans(b, occ, true, nb);
-      o = st.rule === "vertical" ? v : st.rule === "either" ? (v || spans(b, occ, false, nb)) : (v && spans(b, occ, false, nb));
+      const v = spans(b, occ, true, lat, par);
+      o = st.rule === "vertical" ? v : st.rule === "either" ? (v || spans(b, occ, false, lat, par)) : (v && spans(b, occ, false, lat, par));
       o = o ? 1 : 0;
     }
     coarse.occ[Y * Lc + X] = o;
@@ -115,15 +117,14 @@ function coarsen(fine, coarse) {
 const uf = { parent: new Int32Array(L0[2] * L0[2]), size: new Int32Array(L0[2] * L0[2]), flag: new Uint8Array(L0[2] * L0[2]) };
 function find(i) { const P = uf.parent; let r = i; while (P[r] !== r) r = P[r]; while (P[i] !== r) { const n = P[i]; P[i] = r; i = n; } return r; }
 function analyze(lv) {
-  const L = lv.L, occ = lv.occ, nb = NB[st.lattice], P = uf.parent, S = uf.size, F = uf.flag;
+  const L = lv.L, occ = lv.occ, lat = st.lattice, P = uf.parent, S = uf.size, F = uf.flag;
   let cnt = 0;
   for (let i = 0; i < L * L; i++) { P[i] = i; S[i] = 1; F[i] = (i < L ? 1 : 0) | (i >= L * (L - 1) ? 2 : 0); }
   for (let y = 0; y < L; y++) for (let x = 0; x < L; x++) {
     const i = y * L + x; if (!occ[i]) continue; cnt++;
-    for (const [dx, dy] of nb) {
-      if (dx < 0 || (dx === 0 && dy < 0)) continue;             // 各辺を1回だけ
+    for (const [dx, dy] of nbAt(lat, x, y)) {
       const X = x + dx, Y = y + dy; if (X < 0 || X >= L || Y < 0 || Y >= L) continue;
-      const j = Y * L + X; if (!occ[j]) continue;
+      const j = Y * L + X; if (j < i || !occ[j]) continue;      // 各辺を1回だけ
       let a = find(i), c = find(j); if (a === c) continue;
       if (S[a] < S[c]) [a, c] = [c, a];
       P[c] = a; S[a] += S[c]; F[a] |= F[c];
@@ -153,7 +154,7 @@ function readPalette() {
 
 function drawLevel(lv) {
   const { canvas, img } = lv, W = canvas.width, H = canvas.height, L = lv.L, d = img.data, col = lv.col;
-  const tri = st.lattice === "tri";
+  const tri = st.lattice === "tri", honey = st.lattice === "honey";
   const cw = tri ? W / (L * 1.5) : W / L, ch = tri ? H / L : H / L;
   let k = 0;
   for (let Y = 0; Y < H; Y++) {
@@ -161,7 +162,8 @@ function drawLevel(lv) {
     const off = tri ? y * 0.5 : 0;
     for (let X = 0; X < W; X++, k += 4) {
       const x = Math.floor(X / cw - off);
-      const c = (x < 0 || x >= L) ? palette[4] : palette[col[y * L + x]];
+      let c = (x < 0 || x >= L) ? palette[4] : palette[col[y * L + x]];
+      if (honey && ch >= 4 && y < L - 1 && x >= 0 && x < L && ((x + y) & 1) && Y - y * ch >= ch - Math.max(1, ch / 8)) c = palette[4];
       d[k] = c[0]; d[k + 1] = c[1]; d[k + 2] = c[2]; d[k + 3] = 255;
     }
   }
@@ -284,7 +286,7 @@ function setCurve() {
     }
     html += "</tr>";
   }
-  html += `<tr class="truth"><td>正確な値</td><td colspan="3">p<sub>c</sub> = ${st.lattice === "tri" ? "1/2" : "0.5927"}、ν = 4/3</td></tr>`;
+  html += `<tr class="truth"><td>正確な値</td><td colspan="3">p<sub>c</sub> = ${{ tri: "1/2", square: "0.5927", honey: "0.6970" }[st.lattice]}、ν = 4/3</td></tr>`;
   $("fix-table").innerHTML = html;
 }
 
